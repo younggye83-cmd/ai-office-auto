@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────────────────────
+# ai-office-auto 자동 업로드 워크플로 (템플릿)
+#
+# 사용법 (딱 1번):
+#   GitHub 저장소 → Add file → Create new file
+#   파일 이름: .github/workflows/auto-upload.yml
+#   이 파일 내용 전체를 그대로 붙여넣고 Commit changes
+#
+# 매일 00:30 UTC = 한국시간 09:30 에 자동 실행되며,
+# Actions 탭 → "auto-upload" → "Run workflow" 로 수동 실행도 가능합니다.
+# ─────────────────────────────────────────────────────────────
+name: auto-upload
+
+on:
+  schedule:
+    # 매일 00:30 UTC = 09:30 KST (GitHub Actions 크론은 UTC 기준, 실제 시작은 몇 분 늦어질 수 있음)
+    - cron: "30 0 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-upload
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 정적 블로그 생성 (queue/posts.json → docs/index.html)
+        run: python3 scripts/build_blog.py
+
+      - name: Threads 자동 발행 (ready 항목이 있고 secrets가 설정됐을 때만)
+        env:
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          if [ -n "$THREADS_USER_ID" ] && [ -n "$THREADS_ACCESS_TOKEN" ]; then
+            python3 scripts/publish_threads.py
+          else
+            echo "::notice title=Threads 발행 건너뜀::THREADS_USER_ID / THREADS_ACCESS_TOKEN secrets가 설정되지 않아 Threads 발행을 건너뜁니다. (Settings → Secrets and variables → Actions)"
+          fi
+
+      - name: 발행 상태를 블로그에 반영 (다시 생성)
+        run: python3 scripts/build_blog.py
+
+      - name: 변경분 커밋 & 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs queue
+          if git diff --cached --quiet; then
+            echo "커밋할 변경 사항이 없습니다."
+          else
+            git commit -m "chore: auto-upload $(TZ=Asia/Seoul date +%F)"
+            git push
+          fi

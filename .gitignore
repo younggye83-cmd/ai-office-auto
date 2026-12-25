@@ -1,0 +1,6 @@
+# Python 캐시 / 임시 파일
+__pycache__/
+*.pyc
+*.pyo
+queue/*.tmp
+.DS_Store
