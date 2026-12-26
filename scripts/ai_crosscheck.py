@@ -8,7 +8,7 @@
     GEMINI_MODEL     기본값 gemini-3.8-flash
     GROQ_API_KEY     있으면 Groq 무료 API로 크로스체크 — Gemini가 설정돼 있으면 제2 크로스체크,
                      Gemini가 429 일일 한도 초과·오류·미설정이면 자동 백업 크로스체크
-    GROQ_MODEL       기본값 llama-3.3-70b-versatile
+    GROQ_MODEL       기본값 openai/gpt-oss-120b
     XAI_API_KEY      있으면 xAI Grok API로 제2 크로스체크
     XAI_MODEL        기본값 grok-3-mini
 - 키가 없거나 --dry-run 이어도 로컬 규칙 기반 검수가 항상 실행됩니다.
@@ -48,7 +48,7 @@ DEFAULT_QUEUE_PATH = ROOT / "queue" / "posts.json"
 DEFAULT_LOG_PATH = ROOT / "queue" / "quality_log.json"
 
 GEMINI_MODEL_DEFAULT = "gemini-3.8-flash"
-GROQ_MODEL_DEFAULT = "llama-3.3-70b-versatile"
+GROQ_MODEL_DEFAULT = "openai/gpt-oss-120b"
 XAI_MODEL_DEFAULT = "grok-3-mini"
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"

@@ -118,7 +118,7 @@ Secrets 는 저장소 파일에 저장되지 않고 Actions 실행 때만 주입
 | 이름 | 기본값 | 설명 |
 | --- | --- | --- |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini 모델 이름 |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq 모델 이름 |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq 모델 이름 |
 | `XAI_MODEL` | `grok-3-mini` | Grok 모델 이름 |
 | `THREADS_PUBLISH_WAIT_SECONDS` | `5` | Threads 컨테이너 생성 후 발행까지 대기 초 |
 | `IG_POLL_ATTEMPTS` / `IG_POLL_INTERVAL` | `20` / `3` | Instagram 컨테이너 상태 확인 횟수·간격(초) |
