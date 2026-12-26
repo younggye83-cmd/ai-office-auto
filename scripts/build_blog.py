@@ -35,6 +35,9 @@ DEFAULT_SITE_TITLE = "생활·살림·가전 노트"
 DEFAULT_SITE_TAGLINE = "계절·실용템을 공개 가격과 리뷰 기준으로 정리합니다."
 DEFAULT_DISCLOSURE = "이 포스팅은 ○○ 파트너스 활동의 일환으로 일정액의 수수료를 제공받습니다."
 SITE_URL = "https://younggye83-cmd.github.io/ai-office-auto"
+# Google Search Console 소유권 확인용 메타태그 값 (HTML 태그 방식).
+# 매일 블로그를 다시 생성해도 <head>에 유지되도록 빌드 스크립트에서 항상 출력합니다.
+GOOGLE_SITE_VERIFICATION = "gd5mU3GZbGhqGdeD4if7q2jb5bX5pINtUyEcLpRC_MA"
 AI_IMAGE_NOTE = "※ 이해를 돕기 위한 AI 생성 연출 이미지"
 PUBLIC_STATUSES = ("published", "ready")
 STATUS_LABELS = {"published": "발행됨", "ready": "공개 예정"}
@@ -655,6 +658,7 @@ def render_page(title: str, tagline: str, posts_html: str, post_count: int, seo_
             '<meta name="viewport" content="width=device-width, initial-scale=1">',
             f"<title>{html.escape(title)}</title>",
             f'<meta name="description" content="{html.escape(description, quote=True)}">',
+            f'<meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">',
             seo_head,
             f"<style>\n{CSS}\n</style>",
             "</head>",
