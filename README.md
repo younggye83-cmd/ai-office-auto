@@ -22,7 +22,7 @@ queue/posts.json  (draft → ready → published)
         │
         ▼
 [1] scripts/ai_crosscheck.py ──► 로컬 규칙 검수(항상 실행)
-        │                        └─ (선택) Gemini 텍스트 검수 → (선택) Groq 제2/백업 크로스체크, xAI Grok 제2 검수
+        │                        └─ (선택) Gemini 텍스트 검수 → (선택) Groq 제2/백업 크로스체크 → (선택) OpenRouter(:free) 3차 백업, xAI Grok 제2 검수
         ▼
   queue/quality_log.json  (글별 점수·항목별 통과 여부·개선 제안·외부 검수 결과)
         │
@@ -52,7 +52,7 @@ ai-office-auto/
 │   ├── quality_log.json    # AI 크로스체크·품질 검수 로그 (자동 생성)
 │   └── revenue.csv         # 채널별 수익 기록 장부 (헤더만 있는 빈 템플릿)
 ├── scripts/
-│   ├── ai_crosscheck.py    # 로컬 규칙 + (선택) Gemini/Groq/Grok 텍스트 크로스체크
+│   ├── ai_crosscheck.py    # 로컬 규칙 + (선택) Gemini/Groq/OpenRouter/Grok 텍스트 크로스체크
 │   ├── build_blog.py       # 다중 페이지 블로그 + sitemap/robots/JSON-LD/OG 생성
 │   ├── publish_threads.py  # Threads 공식 API 자동 발행
 │   └── publish_instagram.py# Instagram Graph API 발행 (단일/캐러셀)
@@ -67,7 +67,7 @@ ai-office-auto/
 | 파일 | 설명 |
 | --- | --- |
 | `queue/posts.json` | 글 1건마다 `threads_text`(500자 이내), `blog_markdown`, `images`(대표 히어로 + 그리드), `products`, `affiliate_links`, `disclosure`, 상태(`draft`/`ready`/`published`)를 가집니다. |
-| `scripts/ai_crosscheck.py` | 공개 글을 검수해 `queue/quality_log.json` 에 기록합니다. 외부 API 키가 없거나 `--dry-run` 이어도 **로컬 규칙 검수**(제목·메타 설명·본문 길이, 주제 중복 유사도, 이미지 `alt`·AI 생성 고지, 제휴 링크 ↔ 대가성 문구 일치, Threads 글자 수, 가격 확인 기준일)가 항상 실행됩니다. `GEMINI_API_KEY` 가 있으면 Gemini REST API로 **텍스트/SEO/팩트 검수만** 수행하고(이미지 생성 API는 사용하지 않음), `GROQ_API_KEY` 가 있으면 Groq 무료 API(OpenAI 호환)로 **Gemini가 정상이면 제2 크로스체크**, **Gemini가 429 일일 한도 초과·오류·미설정이면 자동 백업 크로스체크**를 실행합니다. `XAI_API_KEY` 가 있으면 xAI Grok으로 제2 검수를 합니다. 검수 결과는 발행을 막지 않습니다(종료코드 0). |
+| `scripts/ai_crosscheck.py` | 공개 글을 검수해 `queue/quality_log.json` 에 기록합니다. 외부 API 키가 없거나 `--dry-run` 이어도 **로컬 규칙 검수**(제목·메타 설명·본문 길이, 주제 중복 유사도, 이미지 `alt`·AI 생성 고지, 제휴 링크 ↔ 대가성 문구 일치, Threads 글자 수, 가격 확인 기준일)가 항상 실행됩니다. `GEMINI_API_KEY` 가 있으면 Gemini REST API로 **텍스트/SEO/팩트 검수만** 수행하고(이미지 생성 API는 사용하지 않음), `GROQ_API_KEY` 가 있으면 Groq 무료 API(OpenAI 호환)로 **Gemini가 정상이면 제2 크로스체크**, **Gemini가 429 일일 한도 초과·오류·미설정이면 자동 백업 크로스체크**를 실행합니다. `OPENROUTER_API_KEY` 가 있으면 **3중 무료 크로스체크 체인(`Gemini 3.8 Flash` → `Groq` → `OpenRouter :free`)**의 **3차 백업**으로, Gemini·Groq가 모두 429·타임아웃·오류·미설정일 때 자동 전환해 OpenRouter 무료 모델(`openrouter/free`, 또는 `:free` 모델만 허용 — 유료 모델 호출 금지)로 크로스체크합니다. `XAI_API_KEY` 가 있으면 xAI Grok으로 제2 검수를 합니다. 검수 결과는 발행을 막지 않습니다(종료코드 0). |
 | `scripts/build_blog.py` | `posts.json` → `docs/` 다중 페이지 블로그. `published`·`ready` 글만 공개하고 `draft` 는 절대 노출하지 않습니다. 모든 페이지에 canonical·OG·Twitter Card·JSON-LD·`google-site-verification` 메타태그·GA4 `gtag.js` 스니펫을 넣고, `sitemap.xml`·`robots.txt` 를 자동 생성합니다. `NAVER_SITE_VERIFICATION` 상수는 빈 값이면 출력하지 않고 값만 채우면 모든 페이지 `<head>`에 네이버 인증 메타태그가 자동 출력됩니다. 제휴 링크가 있을 때만 제휴 수수료 고지를, 비어 있으면 “제휴 링크·광고 미포함 순수 비교·정보 글”을 표시합니다. |
 | `scripts/publish_threads.py` | `ready` 항목 중 맨 앞 1건을 Threads Graph API(`POST /{user_id}/threads` → `threads_publish`)로 발행하고 `status`·`published_at`·`threads_post_id`를 기록합니다. |
 | `scripts/publish_instagram.py` | 공개 글 1건을 Instagram Graph API로 발행합니다. 이미지 1장은 단일 포스트, 2장 이상은 캐러셀(`is_carousel_item=true` → `media_type=CAROUSEL` → `media_publish`). 캡션에는 훅·포인트 요약·프로필 링크 안내·해시태그가 들어가고, 제휴 링크가 있을 때만 대가성 문구를 붙입니다. 성공 시 `ig_post_id`·`ig_published_at`·`ig_media_type`을 기록해 중복 발행을 막습니다. |
@@ -107,6 +107,7 @@ Secrets 는 저장소 파일에 저장되지 않고 Actions 실행 때만 주입
 | --- | --- | --- |
 | `GEMINI_API_KEY` | 선택 | Google Gemini REST API 키. **텍스트/SEO/팩트 크로스체크 전용**(이미지 생성/Imagen 미사용). 없으면 로컬 규칙 검수만 실행 |
 | `GROQ_API_KEY` | 선택 | Groq 무료 API 키. Gemini가 설정돼 있으면 제2 텍스트 크로스체크, Gemini가 429 일일 한도 초과·오류·미설정이면 자동 백업 크로스체크 |
+| `OPENROUTER_API_KEY` | 선택 | OpenRouter 무료 모델(`:free`) 3차 백업 크로스체크 키. Gemini·Groq가 모두 실패·미설정일 때 자동 전환 (`openrouter/free`만 사용 — 유료 모델 호출 금지) |
 | `XAI_API_KEY` | 선택 | xAI Grok API 키. 제2 텍스트 크로스체크 |
 | `THREADS_USER_ID` | Threads 사용 시 필수 | Threads 사용자 ID (숫자) |
 | `THREADS_ACCESS_TOKEN` | Threads 사용 시 필수 | Threads 장기 액세스 토큰 (`threads_basic`, `threads_content_publish`) |
@@ -119,6 +120,7 @@ Secrets 는 저장소 파일에 저장되지 않고 Actions 실행 때만 주입
 | --- | --- | --- |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini 모델 이름 |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq 모델 이름 |
+| `OPENROUTER_MODEL` | `openrouter/free` | OpenRouter 무료 모델 이름 (`openrouter/free` 또는 `:free` 모델만 허용) |
 | `XAI_MODEL` | `grok-3-mini` | Grok 모델 이름 |
 | `THREADS_PUBLISH_WAIT_SECONDS` | `5` | Threads 컨테이너 생성 후 발행까지 대기 초 |
 | `IG_POLL_ATTEMPTS` / `IG_POLL_INTERVAL` | `20` / `3` | Instagram 컨테이너 상태 확인 횟수·간격(초) |
@@ -191,8 +193,9 @@ Threads/Instagram/AI 검수를 쓰려면 위 표의 해당 Secret 을 등록하�
 python3 -m py_compile scripts/build_blog.py scripts/ai_crosscheck.py scripts/publish_instagram.py scripts/publish_threads.py
 
 python3 scripts/ai_crosscheck.py --dry-run   # 로컬 규칙 검수만 (외부 API 호출 없음) → queue/quality_log.json
-python3 scripts/ai_crosscheck.py             # 키가 있으면 Gemini/Groq/Grok 검수까지 실행
+python3 scripts/ai_crosscheck.py             # 키가 있으면 Gemini/Groq/OpenRouter/Grok 검수까지 실행
 GROQ_API_KEY=... python3 scripts/ai_crosscheck.py   # Groq만으로 크로스체크 (Gemini 없으면 백업 역할)
+OPENROUTER_API_KEY=... python3 scripts/ai_crosscheck.py   # OpenRouter 무료 모델만으로 3차 백업 크로스체크
 python3 scripts/build_blog.py                # docs/ 다시 생성
 
 python3 scripts/publish_threads.py --dry-run   # ready 1건 Threads 미리보기 (API 호출 없음)
@@ -208,7 +211,7 @@ python3 scripts/publish_instagram.py           # 토큰 없이 실행하면 "건
 
 ## 안전 수칙 · 참고
 
-- **비밀값 금지**: `GEMINI_API_KEY`, `GROQ_API_KEY`, `XAI_API_KEY`, `THREADS_USER_ID`, `THREADS_ACCESS_TOKEN`, `IG_USER_ID`, `IG_ACCESS_TOKEN` 같은 값은 이 저장소 파일에 절대 적지 않습니다. GitHub Secrets로만 넣으세요. (GA4 측정 ID `G-...`와 `NAVER_SITE_VERIFICATION` 값은 공개 HTML에 들어가는 인증·측정용 식별자로 비밀값이 아니며 `build_blog.py` 상수로 관리합니다.)
+- **비밀값 금지**: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `XAI_API_KEY`, `THREADS_USER_ID`, `THREADS_ACCESS_TOKEN`, `IG_USER_ID`, `IG_ACCESS_TOKEN` 같은 값은 이 저장소 파일에 절대 적지 않습니다. GitHub Secrets로만 넣으세요. (GA4 측정 ID `G-...`와 `NAVER_SITE_VERIFICATION` 값은 공개 HTML에 들어가는 인증·측정용 식별자로 비밀값이 아니며 `build_blog.py` 상수로 관리합니다.)
 - **공개 저장소**: 이 저장소는 Public이며 `docs/` 가 공개됩니다. 개인 전화번호·개인 이메일·비공개 메모를 넣지 마세요. `contact.html` 도 GitHub Issues 공개 채널만 안내합니다. `draft` 글은 블로그에 노출되지 않습니다.
 - **대가성 문구 분리**: `affiliate_links` 에 실제 `http(s)` 링크가 있을 때만 제휴 수수료 고지를 표시하고, 비어 있으면 “제휴 링크·광고 미포함 순수 비교·정보 글”로 표시합니다. 제휴 링크에는 `rel="sponsored nofollow"` 가 자동으로 붙습니다.
 - **AI 연출 이미지**: 이미지 캡션에 `AI 생성` 문구가 없으면 빌드가 “※ 이해를 돕기 위한 AI 생성 연출 이미지”를 자동으로 붙입니다.

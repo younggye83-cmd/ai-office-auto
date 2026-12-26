@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""queue/posts.json 를 로컬 규칙 + (선택) Gemini·Grok·Groq 텍스트 크로스체크로 검수해 queue/quality_log.json 에 기록한다.
+"""queue/posts.json 를 로컬 규칙 + (선택) Gemini·Groq·OpenRouter·Grok 텍스트 크로스체크로 검수해 queue/quality_log.json 에 기록한다.
 
 - Python 3 표준 라이브러리만 사용합니다.
 - 제미나이(Gemini REST API)는 **텍스트/SEO/팩트 크로스체크 전용**입니다. 이미지 생성(Imagen 등)은 사용하지 않습니다.
@@ -9,6 +9,10 @@
     GROQ_API_KEY     있으면 Groq 무료 API로 크로스체크 — Gemini가 설정돼 있으면 제2 크로스체크,
                      Gemini가 429 일일 한도 초과·오류·미설정이면 자동 백업 크로스체크
     GROQ_MODEL       기본값 openai/gpt-oss-120b
+    OPENROUTER_API_KEY 있으면 OpenRouter 무료 모델(:free)로 3차 백업 크로스체크 —
+                     Gemini(1차)·Groq(2차)가 모두 429·타임아웃·오류·미설정으로 실패했을 때만 자동 전환
+                     (유료 모델 호출 금지: openrouter/free 또는 ':free' 모델만 허용)
+    OPENROUTER_MODEL 기본값 openrouter/free (OpenRouter 공식 무료 자동 라우터)
     XAI_API_KEY      있으면 xAI Grok API로 제2 크로스체크
     XAI_MODEL        기본값 grok-3-mini
 - 키가 없거나 --dry-run 이어도 로컬 규칙 기반 검수가 항상 실행됩니다.
@@ -21,6 +25,7 @@
     python3 scripts/ai_crosscheck.py
     GEMINI_API_KEY=... python3 scripts/ai_crosscheck.py
     GROQ_API_KEY=... python3 scripts/ai_crosscheck.py
+    OPENROUTER_API_KEY=... python3 scripts/ai_crosscheck.py
 """
 
 from __future__ import annotations
@@ -49,9 +54,11 @@ DEFAULT_LOG_PATH = ROOT / "queue" / "quality_log.json"
 
 GEMINI_MODEL_DEFAULT = "gemini-3.8-flash"
 GROQ_MODEL_DEFAULT = "openai/gpt-oss-120b"
+OPENROUTER_MODEL_DEFAULT = "openrouter/free"  # OpenRouter 공식 무료 자동 라우터 (다른 무료 모델로만 전환)
 XAI_MODEL_DEFAULT = "grok-3-mini"
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 XAI_ENDPOINT = "https://api.x.ai/v1/chat/completions"
 HTTP_TIMEOUT_SECONDS = 240
 HTTP_TIMEOUT_RETRIES = 0  # 시간 초과는 1회 재시도
@@ -60,6 +67,10 @@ BUSY_RETRY_DELAYS = (5, 15, 30)
 RETRY_DELAY_SECONDS = 3
 RETRYABLE_HTTP_STATUS = {429, 500, 502, 503, 504}
 USER_AGENT = "ai-office-auto/1.0"
+OPENROUTER_EXTRA_HEADERS = {
+    "HTTP-Referer": "https://younggye83-cmd.github.io/ai-office-auto/",
+    "X-Title": "SalrimNote7 AI Office",
+}
 
 SYSTEM_PROMPT = (
     "당신은 한국어 정보성 블로그의 SEO·팩트체크 검수자입니다. "
@@ -489,8 +500,15 @@ def call_gemini(api_key: str, model: str, prompt: str, secrets: list[str]) -> di
         return {"status": "error", "model": model, "note": summarize_error(str(exc), secrets)}
 
 
-def call_openai_compatible(endpoint: str, api_key: str, model: str, prompt: str, secrets: list[str]) -> dict:
-    """OpenAI 호환 chat/completions 엔드포인트 호출 (Groq·xAI 공용)."""
+def call_openai_compatible(
+    endpoint: str,
+    api_key: str,
+    model: str,
+    prompt: str,
+    secrets: list[str],
+    extra_headers: dict | None = None,
+) -> dict:
+    """OpenAI 호환 chat/completions 엔드포인트 호출 (Groq·OpenRouter·xAI 공용)."""
     payload = {
         "model": model,
         "messages": [
@@ -500,13 +518,18 @@ def call_openai_compatible(endpoint: str, api_key: str, model: str, prompt: str,
         "temperature": 0.2,
     }
     try:
-        response = http_post_json(endpoint, payload, {"Authorization": f"Bearer {api_key}"})
+        headers = {"Authorization": f"Bearer {api_key}", **(extra_headers or {})}
+        response = http_post_json(endpoint, payload, headers)
         choices = response.get("choices") or []
         if not choices:
             raise RuntimeError("choices 가 비어 있음")
         text = str((choices[0].get("message") or {}).get("content") or "")
         review = normalize_external_review(parse_json_text(text))
-        return {"status": "ok", "model": model, "review": review}
+        result = {"status": "ok", "model": model, "review": review}
+        routed = str(response.get("model") or "").strip()
+        if routed and routed != model:
+            result["routed_model"] = routed[:120]  # 예: openrouter/free 가 실제로 고른 무료 모델
+        return result
     except Exception as exc:  # noqa: BLE001
         return {"status": "error", "model": model, "note": summarize_error(str(exc), secrets)}
 
@@ -525,6 +548,30 @@ def call_groq(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict
     return call_openai_compatible(GROQ_ENDPOINT, api_key, model, prompt, secrets)
 
 
+def is_free_openrouter_model(model: str) -> bool:
+    """OpenRouter 유료 모델 호출 금지: 무료 자동 라우터(openrouter/free) 또는 ':free' 변형만 허용."""
+    name = (model or "").strip().lower()
+    return name == "openrouter/free" or name.endswith(":free")
+
+
+def call_openrouter(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict:
+    """OpenRouter 무료 모델(:free) 3차 백업 텍스트 검수 (OpenAI 호환 chat/completions).
+
+    우선순위 체인 Gemini(1차) → Groq(2차) → OpenRouter(3차)에서 앞 단계가
+    429·타임아웃·오류·미설정으로 실패했을 때만 호출된다.
+    유료 모델 호출을 막기 위해 openrouter/free 또는 ':free' 모델이 아니면 요청하지 않는다.
+    """
+    if not is_free_openrouter_model(model):
+        return {
+            "status": "error",
+            "model": model,
+            "note": "OPENROUTER_MODEL 이 무료 모델(openrouter/free 또는 ':free')이 아니어서 호출하지 않음 — 유료 모델 호출 금지",
+        }
+    return call_openai_compatible(
+        OPENROUTER_ENDPOINT, api_key, model, prompt, secrets, extra_headers=OPENROUTER_EXTRA_HEADERS
+    )
+
+
 def write_log(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
@@ -535,7 +582,7 @@ def write_log(path: Path, data: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="queue/posts.json 품질을 로컬 규칙 + (선택) Gemini·Groq·Grok 텍스트 크로스체크로 검수합니다."
+        description="queue/posts.json 품질을 로컬 규칙 + (선택) Gemini·Groq·OpenRouter·Grok 텍스트 크로스체크로 검수합니다."
     )
     parser.add_argument("--dry-run", action="store_true", help="외부 API 호출 없이 로컬 규칙 검수만 실행하고 로그를 기록")
     parser.add_argument("--queue", default=str(DEFAULT_QUEUE_PATH), help="posts.json 경로 (기본: queue/posts.json)")
@@ -580,20 +627,24 @@ def main() -> int:
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     xai_key = os.environ.get("XAI_API_KEY", "").strip()
     gemini_model = os.environ.get("GEMINI_MODEL", "").strip() or GEMINI_MODEL_DEFAULT
     groq_model = os.environ.get("GROQ_MODEL", "").strip() or GROQ_MODEL_DEFAULT
+    openrouter_model = os.environ.get("OPENROUTER_MODEL", "").strip() or OPENROUTER_MODEL_DEFAULT
     xai_model = os.environ.get("XAI_MODEL", "").strip() or XAI_MODEL_DEFAULT
-    secrets = [gemini_key, groq_key, xai_key]
+    secrets = [gemini_key, groq_key, openrouter_key, xai_key]
 
     # 제공자 상태는 실행 전체에서 공유 (키 없음 / dry-run / 호출 결과)
     providers: dict[str, dict] = {
         "gemini": {"model": gemini_model, "purpose": "텍스트·SEO·팩트 크로스체크 전용 (이미지 생성 미사용)"},
         "groq": {"model": groq_model, "purpose": "Gemini 백업·제2 텍스트 크로스체크 (Groq 무료 API)"},
+        "openrouter": {"model": openrouter_model, "purpose": "3차 백업 텍스트 크로스체크 (OpenRouter 무료 모델 전용, 유료 모델 호출 금지)"},
         "grok": {"model": xai_model, "purpose": "제2 텍스트 크로스체크 (선택)"},
     }
     gemini_available = bool(gemini_key) and not args.dry_run
     groq_available = bool(groq_key) and not args.dry_run
+    openrouter_available = bool(openrouter_key) and not args.dry_run
     grok_available = bool(xai_key) and not args.dry_run
     if not gemini_key:
         providers["gemini"]["status"] = "skipped"
@@ -607,6 +658,12 @@ def main() -> int:
     elif args.dry_run:
         providers["groq"]["status"] = "skipped"
         providers["groq"]["note"] = "--dry-run — 외부 API 호출 생략"
+    if not openrouter_key:
+        providers["openrouter"]["status"] = "skipped"
+        providers["openrouter"]["note"] = "OPENROUTER_API_KEY 미설정 — OpenRouter 3차 백업 크로스체크 생략"
+    elif args.dry_run:
+        providers["openrouter"]["status"] = "skipped"
+        providers["openrouter"]["note"] = "--dry-run — 외부 API 호출 생략"
     if not xai_key:
         providers["grok"]["status"] = "skipped"
         providers["grok"]["note"] = "XAI_API_KEY 미설정 — 제2 크로스체크 생략"
@@ -617,12 +674,15 @@ def main() -> int:
     results: list[dict] = []
     gemini_statuses: list[str] = []
     groq_statuses: list[str] = []
+    openrouter_statuses: list[str] = []
     grok_statuses: list[str] = []
     gemini_notes: list[str] = []
     groq_notes: list[str] = []
+    openrouter_notes: list[str] = []
     grok_notes: list[str] = []
     groq_secondary_count = 0
     groq_backup_count = 0
+    openrouter_backup_count = 0
 
     for post in targets:
         checks = local_checks(post, public_posts)
@@ -640,7 +700,7 @@ def main() -> int:
             "external": {},
         }
 
-        if gemini_available or groq_available or grok_available:
+        if gemini_available or groq_available or openrouter_available or grok_available:
             prompt = build_review_prompt(post, public_posts)
             gemini_ok = False
             if gemini_available:
@@ -654,6 +714,7 @@ def main() -> int:
                     for s in result["review"].get("suggestions") or []:
                         if s and s not in entry["suggestions"]:
                             entry["suggestions"].append(s)
+            groq_ok = False
             if groq_available:
                 # Gemini가 설정돼 정상 응답하면 제2 크로스체크, 429 일일 한도·오류·미설정이면 자동 백업 크로스체크
                 groq_role = "secondary" if gemini_ok else "backup"
@@ -667,6 +728,21 @@ def main() -> int:
                     groq_backup_count += 1
                 if result.get("note"):
                     groq_notes.append(result["note"])
+                if result["status"] == "ok":
+                    groq_ok = True
+                    for s in result["review"].get("suggestions") or []:
+                        if s and s not in entry["suggestions"]:
+                            entry["suggestions"].append(s)
+            if openrouter_available and not (gemini_ok or groq_ok):
+                # 우선순위 체인 Gemini(1차) → Groq(2차) → OpenRouter 무료 모델(3차 백업)
+                # 앞선 단계가 429·타임아웃·오류·미설정이면 자동 전환한다.
+                result = call_openrouter(openrouter_key, openrouter_model, prompt, secrets)
+                result["role"] = "backup"
+                entry["external"]["openrouter"] = result
+                openrouter_statuses.append(result["status"])
+                openrouter_backup_count += 1
+                if result.get("note"):
+                    openrouter_notes.append(result["note"])
                 if result["status"] == "ok":
                     for s in result["review"].get("suggestions") or []:
                         if s and s not in entry["suggestions"]:
@@ -709,6 +785,15 @@ def main() -> int:
         if groq_backup_count:
             role_parts.append(f"Gemini 대체 백업 {groq_backup_count}건")
         providers["groq"]["role"] = ", ".join(role_parts)
+    if openrouter_available and not openrouter_statuses:
+        providers["openrouter"]["status"] = "skipped"
+        providers["openrouter"]["note"] = (
+            "앞선 단계(Gemini·Groq) 정상 응답 — 3차 백업 호출 생략" if targets else "검수 대상 없음"
+        )
+    else:
+        provider_summary("openrouter", openrouter_statuses, openrouter_notes)
+    if openrouter_backup_count:
+        providers["openrouter"]["role"] = f"앞선 단계 실패·미설정으로 3차 백업 {openrouter_backup_count}건"
     provider_summary("grok", grok_statuses, grok_notes)
 
     checked_ids = {r["id"] for r in results}
@@ -738,7 +823,8 @@ def main() -> int:
     print(
         f"[AI 크로스체크] {queue_path} → {log_path} "
         f"(mode={'dry-run' if args.dry_run else 'live'}, gemini={providers['gemini'].get('status')}, "
-        f"groq={providers['groq'].get('status')}, grok={providers['grok'].get('status')})"
+        f"groq={providers['groq'].get('status')}, openrouter={providers['openrouter'].get('status')}, "
+        f"grok={providers['grok'].get('status')})"
     )
     if not results:
         print("  검수할 공개(ready/published) 글이 없습니다.")
@@ -753,7 +839,12 @@ def main() -> int:
             print(f"      · 제안: {suggestion}")
         for provider_name, ext in r.get("external", {}).items():
             role = ext.get("role")
-            role_tag = " [제2]" if role == "secondary" else (" [백업]" if role == "backup" else "")
+            if role == "secondary":
+                role_tag = " [제2]"
+            elif role == "backup":
+                role_tag = " [3차 백업]" if provider_name == "openrouter" else " [백업]"
+            else:
+                role_tag = ""
             if ext.get("status") == "ok":
                 review = ext.get("review") or {}
                 print(f"      · {provider_name}{role_tag} 검수: 외부 점수={review.get('score')} 중복위험={review.get('duplicate_risk') or '-'}")
