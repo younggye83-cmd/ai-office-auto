@@ -5,7 +5,7 @@
 - 제미나이(Gemini REST API)는 **텍스트/SEO/팩트 크로스체크 전용**입니다. 이미지 생성(Imagen 등)은 사용하지 않습니다.
 - 환경변수 (모두 선택)
     GEMINI_API_KEY   있으면 Google Gemini API로 SEO 제목·메타·과장 문구·중복 체크 피드백을 수집
-    GEMINI_MODEL     기본값 gemini-2.0-flash
+    GEMINI_MODEL     기본값 gemini-3.8-flash
     XAI_API_KEY      있으면 xAI Grok API로 제2 크로스체크
     XAI_MODEL        기본값 grok-3-mini
 - 키가 없거나 --dry-run 이어도 로컬 규칙 기반 검수가 항상 실행됩니다.
@@ -42,7 +42,7 @@ ROOT = SCRIPT_DIR.parent
 DEFAULT_QUEUE_PATH = ROOT / "queue" / "posts.json"
 DEFAULT_LOG_PATH = ROOT / "queue" / "quality_log.json"
 
-GEMINI_MODEL_DEFAULT = "gemini-2.0-flash"
+GEMINI_MODEL_DEFAULT = "gemini-3.8-flash"
 XAI_MODEL_DEFAULT = "grok-3-mini"
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 XAI_ENDPOINT = "https://api.x.ai/v1/chat/completions"
