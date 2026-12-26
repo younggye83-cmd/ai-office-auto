@@ -5,8 +5,8 @@
   "mode": "live",
   "summary": {
     "posts_checked": 2,
-    "average_score": 97.5,
-    "min_score": 95,
+    "average_score": 100.0,
+    "min_score": 100,
     "grades": {
       "A": 2
     },
@@ -16,8 +16,8 @@
     "gemini": {
       "model": "gemini-3.8-flash",
       "purpose": "텍스트·SEO·팩트 크로스체크 전용 (이미지 생성 미사용)",
-      "status": "partial",
-      "note": "성공 1 / 오류 1"
+      "status": "error",
+      "note": "모든 요청 실패 — 무료 일일 한도 소진 (HTTP 429), model gemini-3.8-flash, 20회/일, 약 2h33m46 후 재시도 가능 — 로컬 규칙 검수는 정상 기록됨"
     },
     "grok": {
       "model": "grok-3-mini",
@@ -29,9 +29,9 @@
   "posts": [
     {
       "id": "2026-12-26-01",
-      "title": "한파 대비 미니 온풍기 vs 탄소매트, 용도별로 뭘 고를까?",
+      "title": "한파 대비 미니 온풍기 vs 탄소열선 전기요(탄소매트), 용도별로 뭘 고를까?",
       "status": "ready",
-      "score": 95,
+      "score": 100,
       "grade": "A",
       "passed": true,
       "failed_checks": [],
@@ -40,28 +40,28 @@
           "name": "title_length",
           "ok": true,
           "severity": "ok",
-          "detail": "제목 33자 (권장 15~48자)",
+          "detail": "제목 43자 (권장 15~48자)",
           "suggestion": ""
         },
         {
           "name": "meta_description",
           "ok": true,
           "severity": "ok",
-          "detail": "메타 설명 155자",
+          "detail": "메타 설명 132자",
           "suggestion": ""
         },
         {
           "name": "body_length",
           "ok": true,
-          "severity": "warn",
-          "detail": "본문 816자 — 짧은 편(권장 1,000자 이상)",
-          "suggestion": "선택 기준·체크할 점·출처를 보강해 1,000자 이상으로 늘리면 좋습니다."
+          "severity": "ok",
+          "detail": "본문 1454자",
+          "suggestion": ""
         },
         {
           "name": "topic_duplicate",
           "ok": true,
           "severity": "ok",
-          "detail": "다른 글과 주제 유사도 최대 0.18",
+          "detail": "다른 글과 주제 유사도 최대 0.20",
           "suggestion": ""
         },
         {
@@ -100,29 +100,12 @@
           "suggestion": ""
         }
       ],
-      "suggestions": [
-        "선택 기준·체크할 점·출처를 보강해 1,000자 이상으로 늘리면 좋습니다.",
-        "제목에는 '탄소매트', 본문에는 '탄소열선 전기요'로 혼용되어 있으므로 독자의 오인을 줄이기 위해 용어를 일관되게 정돈하는 것이 좋습니다.",
-        "기존 메타 설명 문장 끝이 말줄임표(…)로 잘려 있으므로 150자 내외의 완성된 문장으로 교체하세요.",
-        "미니 온풍기는 크기에 비해 소비전력(보통 500~800W 이상)이 높아 장시간 사용 시 누진세 부담이 생길 수 있다는 주의 문구를 보완하면 유용합니다."
-      ],
+      "suggestions": [],
       "external": {
         "gemini": {
-          "status": "ok",
+          "status": "error",
           "model": "gemini-3.8-flash",
-          "review": {
-            "score": 92,
-            "seo_title": "한파 대비 미니 온풍기 vs 탄소매트 비교: 원룸·수면용 난방 용도별 선택 가이드",
-            "meta_description": "한파철 보조 난방으로 고민되는 미니 온풍기와 탄소열선 전기요를 비교했습니다. 책상 앞 집중 난방과 밤새 수면 보온 등 생활 패턴에 맞춘 용도별 장단점, 구매 전 체크포인트를 확인해 보세요.",
-            "exaggeration_risks": [],
-            "duplicate_risk": "low",
-            "duplicate_note": "기존 글은 가습기 유형 비교 글로, 본 글의 난방 기기 비교 주제와 겹치지 않아 중복 위험이 낮습니다.",
-            "suggestions": [
-              "제목에는 '탄소매트', 본문에는 '탄소열선 전기요'로 혼용되어 있으므로 독자의 오인을 줄이기 위해 용어를 일관되게 정돈하는 것이 좋습니다.",
-              "기존 메타 설명 문장 끝이 말줄임표(…)로 잘려 있으므로 150자 내외의 완성된 문장으로 교체하세요.",
-              "미니 온풍기는 크기에 비해 소비전력(보통 500~800W 이상)이 높아 장시간 사용 시 누진세 부담이 생길 수 있다는 주의 문구를 보완하면 유용합니다."
-            ]
-          }
+          "note": "무료 일일 한도 소진 (HTTP 429), model gemini-3.8-flash, 20회/일, 약 2h33m46 후 재시도 가능 — 로컬 규칙 검수는 정상 기록됨"
         }
       }
     },
@@ -204,7 +187,7 @@
         "gemini": {
           "status": "error",
           "model": "gemini-3.8-flash",
-          "note": "요청 시간 초과"
+          "note": "무료 일일 한도 소진 (HTTP 429), model gemini-3.8-flash, 20회/일, 약 2h33m46 후 재시도 가능 — 로컬 규칙 검수는 정상 기록됨"
         }
       }
     }

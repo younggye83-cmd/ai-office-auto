@@ -27,6 +27,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,7 +47,12 @@ GEMINI_MODEL_DEFAULT = "gemini-3.8-flash"
 XAI_MODEL_DEFAULT = "grok-3-mini"
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 XAI_ENDPOINT = "https://api.x.ai/v1/chat/completions"
-HTTP_TIMEOUT_SECONDS = 45
+HTTP_TIMEOUT_SECONDS = 60
+HTTP_TIMEOUT_RETRIES = 1  # 시간 초과는 1회 재시도
+HTTP_BUSY_RETRIES = 3  # 429·5xx(일시적 과부하)는 백오프로 최대 3회 재시도
+BUSY_RETRY_DELAYS = (5, 15, 30)
+RETRY_DELAY_SECONDS = 3
+RETRYABLE_HTTP_STATUS = {429, 500, 502, 503, 504}
 USER_AGENT = "ai-office-auto/1.0"
 
 SYSTEM_PROMPT = (
@@ -70,6 +76,24 @@ def sanitize(text: str, secrets: list[str]) -> str:
         if secret:
             out = out.replace(secret, "***")
     return out
+
+
+def summarize_error(message: str, secrets: list[str]) -> str:
+    """오류 메시지를 로그용 짧은 안내로 정리한다 (키는 가린다)."""
+    text = sanitize(message, secrets)
+    if "per day limit exceeded" in text or "GenerateRequestsPerDay" in text:
+        model = re.search(r"model:\s*([\w.\-]+)", text)
+        limit = re.search(r"limit:\s*(\d+)", text)
+        retry = re.search(r"Please retry in ([0-9]+h[0-9]+m[0-9]+(?:\.[0-9]+)?s|[0-9.]+s)", text)
+        bits = ["무료 일일 한도 소진 (HTTP 429)"]
+        if model:
+            bits.append(f"model {model.group(1)}")
+        if limit:
+            bits.append(f"{limit.group(1)}회/일")
+        if retry:
+            bits.append(f"약 {retry.group(1).split('.')[0]} 후 재시도 가능")
+        return ", ".join(bits) + " — 로컬 규칙 검수는 정상 기록됨"
+    return text[:300]
 
 
 def make_check(name: str, ok: bool, detail: str, suggestion: str = "", severity: str | None = None) -> dict:
@@ -395,16 +419,40 @@ def http_post_json(url: str, payload: dict, headers: dict, timeout: int = HTTP_T
         method="POST",
         headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": USER_AGENT, **headers},
     )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", "replace")
-        raise RuntimeError(f"HTTP {exc.code}: {body[:300]}") from None
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"네트워크 오류: {exc.reason}") from None
-    except TimeoutError:
-        raise RuntimeError("요청 시간 초과") from None
+    raw = ""
+    timeout_retries_used = 0
+    busy_retries_used = 0
+    while True:
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                raw = response.read().decode("utf-8", "replace")
+            break
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", "replace")
+            if exc.code in RETRYABLE_HTTP_STATUS and busy_retries_used < HTTP_BUSY_RETRIES:
+                # 무료 일일 한도(하루 N회) 초과는 일시적 과부하가 아니므로 재시도하지 않는다.
+                daily_quota = "per day limit exceeded" in body or "GenerateRequestsPerDay" in body
+                if not daily_quota:
+                    delay = BUSY_RETRY_DELAYS[min(busy_retries_used, len(BUSY_RETRY_DELAYS) - 1)]
+                    retry_after = (exc.headers.get("Retry-After") or "").strip() if exc.headers else ""
+                    if retry_after.isdigit():
+                        delay = min(max(int(retry_after), delay), 60)
+                    busy_retries_used += 1
+                    time.sleep(delay)
+                    continue
+            raise RuntimeError(f"HTTP {exc.code}: {body[:1200]}") from None
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError) and timeout_retries_used < HTTP_TIMEOUT_RETRIES:
+                timeout_retries_used += 1
+                time.sleep(RETRY_DELAY_SECONDS)
+                continue
+            raise RuntimeError(f"네트워크 오류: {exc.reason}") from None
+        except TimeoutError:
+            if timeout_retries_used < HTTP_TIMEOUT_RETRIES:
+                timeout_retries_used += 1
+                time.sleep(RETRY_DELAY_SECONDS)
+                continue
+            raise RuntimeError("요청 시간 초과") from None
     try:
         data = json.loads(raw)
     except ValueError:
@@ -432,7 +480,7 @@ def call_gemini(api_key: str, model: str, prompt: str, secrets: list[str]) -> di
         review = normalize_external_review(parse_json_text(text))
         return {"status": "ok", "model": model, "review": review}
     except Exception as exc:  # noqa: BLE001 - 검수 실패가 발행을 막지 않도록 모두 기록만 한다
-        return {"status": "error", "model": model, "note": sanitize(str(exc), secrets)[:300]}
+        return {"status": "error", "model": model, "note": summarize_error(str(exc), secrets)}
 
 
 def call_grok(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict:
@@ -454,7 +502,7 @@ def call_grok(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict
         review = normalize_external_review(parse_json_text(text))
         return {"status": "ok", "model": model, "review": review}
     except Exception as exc:  # noqa: BLE001
-        return {"status": "error", "model": model, "note": sanitize(str(exc), secrets)[:300]}
+        return {"status": "error", "model": model, "note": summarize_error(str(exc), secrets)}
 
 
 def write_log(path: Path, data: dict) -> None:
@@ -539,6 +587,8 @@ def main() -> int:
     results: list[dict] = []
     gemini_statuses: list[str] = []
     grok_statuses: list[str] = []
+    gemini_notes: list[str] = []
+    grok_notes: list[str] = []
 
     for post in targets:
         checks = local_checks(post, public_posts)
@@ -562,6 +612,8 @@ def main() -> int:
                 result = call_gemini(gemini_key, gemini_model, prompt, secrets)
                 entry["external"]["gemini"] = result
                 gemini_statuses.append(result["status"])
+                if result.get("note"):
+                    gemini_notes.append(result["note"])
                 if result["status"] == "ok":
                     for s in result["review"].get("suggestions") or []:
                         if s and s not in entry["suggestions"]:
@@ -570,13 +622,15 @@ def main() -> int:
                 result = call_grok(xai_key, xai_model, prompt, secrets)
                 entry["external"]["grok"] = result
                 grok_statuses.append(result["status"])
+                if result.get("note"):
+                    grok_notes.append(result["note"])
                 if result["status"] == "ok":
                     for s in result["review"].get("suggestions") or []:
                         if s and s not in entry["suggestions"]:
                             entry["suggestions"].append(s)
         results.append(entry)
 
-    def provider_summary(key: str, statuses: list[str]) -> None:
+    def provider_summary(key: str, statuses: list[str], notes: list[str]) -> None:
         if "status" in providers[key]:
             return  # skipped 사유가 이미 있음
         if not statuses:
@@ -590,10 +644,11 @@ def main() -> int:
             providers[key]["note"] = f"성공 {statuses.count('ok')} / 오류 {statuses.count('error')}"
         else:
             providers[key]["status"] = "error"
-            providers[key]["note"] = "모든 요청 실패 — 자세한 내용은 각 글의 external 항목 참고"
+            reason = notes[0] if notes and all(n == notes[0] for n in notes) else ""
+            providers[key]["note"] = f"모든 요청 실패 — {reason}" if reason else "모든 요청 실패 — 자세한 내용은 각 글의 external 항목 참고"
 
-    provider_summary("gemini", gemini_statuses)
-    provider_summary("grok", grok_statuses)
+    provider_summary("gemini", gemini_statuses, gemini_notes)
+    provider_summary("grok", grok_statuses, grok_notes)
 
     checked_ids = {r["id"] for r in results}
     skipped = [str(p.get("id") or "") for p in posts if str(p.get("id") or "") not in checked_ids]
