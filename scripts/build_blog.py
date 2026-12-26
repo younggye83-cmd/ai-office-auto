@@ -51,7 +51,7 @@ SITE_URL = "https://younggye83-cmd.github.io/ai-office-auto"
 GOOGLE_SITE_VERIFICATION = "gd5mU3GZbGhqGdeD4if7q2jb5bX5pINtUyEcLpRC_MA"
 # 네이버 서치어드바이저 소유권 확인용 메타태그 값 (naver-site-verification).
 # 빈 값이면 태그를 출력하지 않고, 값만 채우면 모든 페이지 <head>에 자동 출력됩니다.
-NAVER_SITE_VERIFICATION = ""
+NAVER_SITE_VERIFICATION = "6cbc71081b8b811e8776a8a156f99382c04fa528"
 # Google Analytics 4 측정 ID (공개 HTML <head>에 들어가는 일반 측정 ID — 비밀키 아님).
 # 빈 값이면 gtag.js 스니펫을 출력하지 않습니다.
 GA4_MEASUREMENT_ID = "G-6TJ7RV5HME"
