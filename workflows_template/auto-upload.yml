@@ -8,6 +8,18 @@
 #
 # 매일 00:30 UTC = 한국시간 09:30 에 자동 실행되며,
 # Actions 탭 → "auto-upload" → "Run workflow" 로 수동 실행도 가능합니다.
+#
+# 실행 순서:
+#   1) ai_crosscheck.py   — AI 크로스체크(선택) + 로컬 품질 검수 → queue/quality_log.json
+#   2) build_blog.py      — 다중 페이지 블로그(docs/) 생성
+#   3) publish_threads.py — Threads 자동 발행 (THREADS_* secrets 있을 때만)
+#   4) publish_instagram.py — Instagram 자동 발행 (IG_* secrets 있을 때만)
+#   5) build_blog.py      — 발행 상태 변경을 블로그에 반영
+#   6) 변경분(docs/, queue/) 커밋 & 푸시
+#
+# Secrets (모두 선택 — 없으면 해당 단계만 안전하게 건너뜁니다):
+#   GEMINI_API_KEY, XAI_API_KEY, THREADS_USER_ID, THREADS_ACCESS_TOKEN,
+#   IG_USER_ID, IG_ACCESS_TOKEN
 # ─────────────────────────────────────────────────────────────
 name: auto-upload
 
@@ -27,7 +39,7 @@ concurrency:
 jobs:
   upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v4
@@ -37,7 +49,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 정적 블로그 생성 (queue/posts.json → docs/index.html)
+      - name: AI 크로스체크 + 로컬 품질 검수 (queue/quality_log.json)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          XAI_MODEL: ${{ vars.XAI_MODEL }}
+        run: python3 scripts/ai_crosscheck.py
+
+      - name: 정적 블로그 생성 (queue/posts.json → docs/ 다중 페이지)
         run: python3 scripts/build_blog.py
 
       - name: Threads 자동 발행 (ready 항목이 있고 secrets가 설정됐을 때만)
@@ -49,6 +69,17 @@ jobs:
             python3 scripts/publish_threads.py
           else
             echo "::notice title=Threads 발행 건너뜀::THREADS_USER_ID / THREADS_ACCESS_TOKEN secrets가 설정되지 않아 Threads 발행을 건너뜁니다. (Settings → Secrets and variables → Actions)"
+          fi
+
+      - name: Instagram 자동 발행 (secrets가 설정됐을 때만)
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          if [ -n "$IG_USER_ID" ] && [ -n "$IG_ACCESS_TOKEN" ]; then
+            python3 scripts/publish_instagram.py
+          else
+            echo "::notice title=Instagram 발행 건너뜀::IG_USER_ID / IG_ACCESS_TOKEN secrets가 설정되지 않아 Instagram 발행을 건너뜁니다. (Settings → Secrets and variables → Actions)"
           fi
 
       - name: 발행 상태를 블로그에 반영 (다시 생성)

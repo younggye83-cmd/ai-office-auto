@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "source": "queue/posts.json",
+  "source_updated_at": "2026-12-26",
+  "mode": "live",
+  "summary": {
+    "posts_checked": 2,
+    "average_score": 97.5,
+    "min_score": 95,
+    "grades": {
+      "A": 2
+    },
+    "skipped_ids": []
+  },
+  "providers": {
+    "gemini": {
+      "model": "gemini-2.0-flash",
+      "purpose": "텍스트·SEO·팩트 크로스체크 전용 (이미지 생성 미사용)",
+      "status": "skipped",
+      "note": "GEMINI_API_KEY 미설정 — 로컬 규칙 검수만 실행"
+    },
+    "grok": {
+      "model": "grok-3-mini",
+      "purpose": "제2 텍스트 크로스체크 (선택)",
+      "status": "skipped",
+      "note": "XAI_API_KEY 미설정 — 제2 크로스체크 생략"
+    }
+  },
+  "posts": [
+    {
+      "id": "2026-12-26-01",
+      "title": "한파 대비 미니 온풍기 vs 탄소매트, 용도별로 뭘 고를까?",
+      "status": "ready",
+      "score": 95,
+      "grade": "A",
+      "passed": true,
+      "failed_checks": [],
+      "checks": [
+        {
+          "name": "title_length",
+          "ok": true,
+          "severity": "ok",
+          "detail": "제목 33자 (권장 15~48자)",
+          "suggestion": ""
+        },
+        {
+          "name": "meta_description",
+          "ok": true,
+          "severity": "ok",
+          "detail": "메타 설명 155자",
+          "suggestion": ""
+        },
+        {
+          "name": "body_length",
+          "ok": true,
+          "severity": "warn",
+          "detail": "본문 816자 — 짧은 편(권장 1,000자 이상)",
+          "suggestion": "선택 기준·체크할 점·출처를 보강해 1,000자 이상으로 늘리면 좋습니다."
+        },
+        {
+          "name": "topic_duplicate",
+          "ok": true,
+          "severity": "ok",
+          "detail": "다른 글과 주제 유사도 최대 0.18",
+          "suggestion": ""
+        },
+        {
+          "name": "image_alt",
+          "ok": true,
+          "severity": "ok",
+          "detail": "이미지 2장 모두 alt 있음",
+          "suggestion": ""
+        },
+        {
+          "name": "image_ai_disclosure",
+          "ok": true,
+          "severity": "ok",
+          "detail": "이미지 2장 모두 캡션에 'AI 생성' 고지",
+          "suggestion": ""
+        },
+        {
+          "name": "disclosure_match",
+          "ok": true,
+          "severity": "ok",
+          "detail": "제휴 링크 없음 → '제휴 링크·광고 미포함 순수 비교·정보 글'로 표시",
+          "suggestion": ""
+        },
+        {
+          "name": "threads_text",
+          "ok": true,
+          "severity": "ok",
+          "detail": "threads_text 294자",
+          "suggestion": ""
+        },
+        {
+          "name": "price_basis",
+          "ok": true,
+          "severity": "ok",
+          "detail": "상품 2개 모두 가격 확인 기준일 명시",
+          "suggestion": ""
+        }
+      ],
+      "suggestions": [
+        "선택 기준·체크할 점·출처를 보강해 1,000자 이상으로 늘리면 좋습니다."
+      ],
+      "external": {}
+    },
+    {
+      "id": "2026-12-26-02",
+      "title": "가열식 vs 복합식 vs 초음파 가습기, 한파철 우리 집에 맞는 선택은?",
+      "status": "ready",
+      "score": 100,
+      "grade": "A",
+      "passed": true,
+      "failed_checks": [],
+      "checks": [
+        {
+          "name": "title_length",
+          "ok": true,
+          "severity": "ok",
+          "detail": "제목 40자 (권장 15~48자)",
+          "suggestion": ""
+        },
+        {
+          "name": "meta_description",
+          "ok": true,
+          "severity": "ok",
+          "detail": "메타 설명 155자",
+          "suggestion": ""
+        },
+        {
+          "name": "body_length",
+          "ok": true,
+          "severity": "ok",
+          "detail": "본문 1562자",
+          "suggestion": ""
+        },
+        {
+          "name": "topic_duplicate",
+          "ok": true,
+          "severity": "ok",
+          "detail": "다른 글과 주제 유사도 최대 0.18",
+          "suggestion": ""
+        },
+        {
+          "name": "image_alt",
+          "ok": true,
+          "severity": "ok",
+          "detail": "이미지 2장 모두 alt 있음",
+          "suggestion": ""
+        },
+        {
+          "name": "image_ai_disclosure",
+          "ok": true,
+          "severity": "ok",
+          "detail": "이미지 2장 모두 캡션에 'AI 생성' 고지",
+          "suggestion": ""
+        },
+        {
+          "name": "disclosure_match",
+          "ok": true,
+          "severity": "ok",
+          "detail": "제휴 링크 없음 → '제휴 링크·광고 미포함 순수 비교·정보 글'로 표시",
+          "suggestion": ""
+        },
+        {
+          "name": "threads_text",
+          "ok": true,
+          "severity": "ok",
+          "detail": "threads_text 443자",
+          "suggestion": ""
+        },
+        {
+          "name": "price_basis",
+          "ok": true,
+          "severity": "ok",
+          "detail": "상품 3개 모두 가격 확인 기준일 명시",
+          "suggestion": ""
+        }
+      ],
+      "suggestions": [],
+      "external": {}
+    }
+  ]
+}

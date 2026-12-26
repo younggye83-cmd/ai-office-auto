@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""queue/posts.json 을 읽어 docs/index.html 정적 웹블로그를 만든다. (GitHub Pages /docs 배포용)
+"""queue/posts.json 을 읽어 다중 페이지 정적 블로그(docs/)를 만든다. (GitHub Pages /docs 배포용)
 
 - Python 3 표준 라이브러리만 사용합니다.
 - 공개 노출 대상: status 가 "published" 또는 "ready" 인 글만.
   * "draft" 글은 블로그에 절대 노출하지 않습니다. (공개 저장소이므로 초안 내용이 새지 않도록)
   * 공개 글이 하나도 없으면 안내 화면만 표시합니다.
-- 모든 글에 제휴 대가성 문구(disclosure)를 항상 표시합니다.
-- 글의 선택 필드 "images"(목록)가 있으면 첫 이미지는 대표 히어로 이미지(제목 바로 아래),
-  나머지는 반응형 그리드로 렌더합니다. 이미지 캡션에는 AI 생성 연출 이미지 안내 문구를 포함합니다.
-- SEO 출력: canonical, Open Graph, Twitter Card, JSON-LD(Blog + BlogPosting),
-  docs/robots.txt, docs/sitemap.xml 을 함께 생성합니다. (SITE_URL 기준)
+- 생성 페이지
+    docs/index.html            홈 (카드형 글 목록)
+    docs/posts/{post_id}.html  개별 글 페이지 (published/ready 만)
+    docs/about.html            소개 & 편집 기준
+    docs/privacy.html          개인정보처리방침
+    docs/contact.html          문의 안내 (GitHub Issues 공개 채널)
+    docs/assets/style.css      공통 CSS
+    docs/sitemap.xml, docs/robots.txt
+- SEO: canonical, Open Graph, Twitter Card, JSON-LD(Blog + BlogPosting),
+  Google Search Console 소유권 확인 메타태그(google-site-verification)를 모든 페이지 <head>에 유지합니다.
+- 대가성 문구: affiliate_links 에 실제 http(s) 링크가 있을 때만 제휴 수수료 고지를 표시하고,
+  비어 있으면 "제휴 링크·광고 미포함 순수 비교·정보 글"로 표시합니다.
 - 출력은 입력만으로 결정됩니다(생성 시각 등을 넣지 않음) → 내용 변화가 없으면 파일도 바뀌지 않습니다.
 
 사용 예)
@@ -33,14 +40,20 @@ DEFAULT_OUT_DIR = ROOT / "docs"
 
 DEFAULT_SITE_TITLE = "생활·살림·가전 노트"
 DEFAULT_SITE_TAGLINE = "계절·실용템을 공개 가격과 리뷰 기준으로 정리합니다."
-DEFAULT_DISCLOSURE = "이 포스팅은 ○○ 파트너스 활동의 일환으로 일정액의 수수료를 제공받습니다."
+DEFAULT_DISCLOSURE = "이 포스팅은 제휴 마케팅 활동의 일환으로 일정액의 수수료를 제공받을 수 있습니다."
+NO_AFFILIATE_NOTE = "제휴 링크·광고 미포함 순수 비교·정보 글"
 SITE_URL = "https://younggye83-cmd.github.io/ai-office-auto"
 # Google Search Console 소유권 확인용 메타태그 값 (HTML 태그 방식).
-# 매일 블로그를 다시 생성해도 <head>에 유지되도록 빌드 스크립트에서 항상 출력합니다.
+# 매일 블로그를 다시 생성해도 모든 페이지 <head>에 유지되도록 빌드 스크립트에서 항상 출력합니다.
 GOOGLE_SITE_VERIFICATION = "gd5mU3GZbGhqGdeD4if7q2jb5bX5pINtUyEcLpRC_MA"
 AI_IMAGE_NOTE = "※ 이해를 돕기 위한 AI 생성 연출 이미지"
 PUBLIC_STATUSES = ("published", "ready")
 STATUS_LABELS = {"published": "발행됨", "ready": "공개 예정"}
+PRIVACY_EFFECTIVE_DATE = "2026-12-26"
+CONTACT_URL = "https://github.com/younggye83-cmd/ai-office-auto/issues"
+ADS_POLICY_URL = "https://policies.google.com/technologies/ads"
+ADS_SETTINGS_URL = "https://adssettings.google.com"
+GITHUB_PRIVACY_URL = "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
 
 CSS = """
 :root {
@@ -48,7 +61,7 @@ CSS = """
   --bg: #f5f6f8;
   --card: #ffffff;
   --text: #1c1f23;
-  --muted: #66707c;
+  --muted: #5f6975;
   --line: #e3e6ea;
   --accent: #2563eb;
   --accent-soft: #eef4ff;
@@ -67,7 +80,7 @@ CSS = """
   }
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   margin: 0;
   background: var(--bg);
@@ -79,100 +92,147 @@ body {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
-.site-header { padding: 40px 0 22px; }
-.site-title { margin: 0; font-size: 1.6rem; line-height: 1.3; letter-spacing: -0.01em; }
-.tagline { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
-main { padding-bottom: 8px; }
-.post {
+a { color: var(--accent); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 18px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.site-header { padding: 26px 0 10px; }
+.site-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.site-title { margin: 0; font-size: 1.38rem; line-height: 1.3; letter-spacing: -0.01em; font-weight: 800; }
+.site-title a { color: var(--text); text-decoration: none; }
+.tagline { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 12px; padding-bottom: 6px; font-size: 0.92rem; border-bottom: 1px solid var(--line); }
+.site-nav a { color: var(--muted); text-decoration: none; padding: 3px 0; border-bottom: 2px solid transparent; }
+.site-nav a:hover { color: var(--accent); }
+.site-nav a[aria-current="page"] { color: var(--accent); font-weight: 700; border-bottom-color: var(--accent); }
+main { padding: 18px 0 10px; }
+.home-heading { margin: 0 0 12px; font-size: 1.05rem; letter-spacing: -0.01em; }
+.card-list { display: grid; gap: 18px; }
+.card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 22px 20px 18px;
-  margin: 0 0 20px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
-.post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.82rem; color: var(--muted); }
+.card-thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--notice); }
+.card-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-inner { padding: 16px 18px 18px; }
+.card-meta, .article-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 0.82rem; color: var(--muted);
+}
 .badge {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.78rem;
+  display: inline-block; padding: 1px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+  font-weight: 700; font-size: 0.76rem;
 }
 .badge.ready { background: var(--notice); color: var(--muted); }
-.post-title { margin: 2px 0 14px; font-size: 1.28rem; line-height: 1.4; letter-spacing: -0.01em; }
+.card-title { margin: 8px 0 8px; font-size: 1.16rem; line-height: 1.42; letter-spacing: -0.01em; }
+.card-title a { color: var(--text); text-decoration: none; }
+.card-title a:hover { color: var(--accent); }
+.card-summary {
+  margin: 0 0 12px; color: var(--muted); font-size: 0.93rem; line-height: 1.65;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.more-link { display: inline-block; font-weight: 700; font-size: 0.92rem; text-decoration: none; }
+.more-link::after { content: " →"; }
+.empty {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 34px 22px; text-align: center;
+}
+.empty h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.empty p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.breadcrumb { margin: 0 0 12px; font-size: 0.84rem; color: var(--muted); }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--accent); }
+.article {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 22px 22px;
+}
+.article-title { margin: 8px 0 16px; font-size: 1.58rem; line-height: 1.38; letter-spacing: -0.02em; }
+.post-hero, .post-figure { margin: 0; }
 .post-hero { margin: 0 0 18px; }
-.post-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0 6px; }
-.post-gallery.single { grid-template-columns: 1fr; }
-.post-figure { margin: 0; }
 .post-hero img, .post-figure img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  border-radius: 12px;
-  background: var(--notice);
-  object-fit: cover;
+  display: block; width: 100%; height: auto; max-width: 100%;
+  border-radius: 12px; background: var(--notice); object-fit: cover;
 }
-.post-gallery.single img { max-height: 560px; }
+.post-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 6px; }
+.post-gallery.single { grid-template-columns: 1fr; max-width: 560px; }
 .post-hero figcaption, .post-figure figcaption {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
-  text-align: center;
+  margin: 6px 0 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; text-align: center;
 }
-.post-body h2 { margin: 26px 0 8px; font-size: 1.12rem; line-height: 1.45; }
-.post-body h3, .post-body h4 { margin: 20px 0 6px; font-size: 1rem; }
+.post-body h2 { margin: 28px 0 8px; font-size: 1.14rem; line-height: 1.45; letter-spacing: -0.01em; }
+.post-body h3, .post-body h4 { margin: 20px 0 6px; font-size: 1.02rem; }
 .post-body p { margin: 10px 0; }
 .post-body ul, .post-body ol { margin: 8px 0 12px; padding-left: 1.35em; }
 .post-body li { margin: 4px 0; }
 .post-body blockquote {
-  margin: 14px 0;
-  padding: 10px 14px;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 8px 8px 0;
-  background: var(--notice);
-  color: var(--text);
-  font-size: 0.94rem;
+  margin: 14px 0; padding: 10px 14px;
+  border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+  background: var(--notice); font-size: 0.94rem;
 }
 .post-body blockquote p { margin: 0; }
 .post-body code { padding: 1px 5px; border-radius: 5px; background: var(--notice); font-size: 0.92em; }
-.post-body a { color: var(--accent); }
-.links { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.links { margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .links h3 { margin: 0 0 6px; font-size: 0.95rem; }
 .links ul { margin: 0; padding-left: 1.2em; }
 .links li { margin: 4px 0; }
-.links a { color: var(--accent); font-weight: 600; }
+.links a { font-weight: 600; }
 .disclosure {
-  margin: 16px 0 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--notice);
-  color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.55;
+  margin: 18px 0 0; padding: 10px 12px; border-radius: 8px;
+  background: var(--notice); color: var(--muted);
+  font-size: 0.82rem; line-height: 1.55;
 }
-.empty {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 34px 22px;
-  text-align: center;
-  margin: 0 0 20px;
+.disclosure.affiliate-disclosure { border-left: 3px solid var(--accent); }
+.related { margin-top: 26px; }
+.related h2 { margin: 0 0 10px; font-size: 1.08rem; }
+.related-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.related-item {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px;
 }
-.empty h2 { margin: 0 0 8px; font-size: 1.1rem; }
-.empty p { margin: 0; color: var(--muted); font-size: 0.94rem; }
-.site-footer { padding: 12px 0 40px; color: var(--muted); font-size: 0.82rem; }
-.site-footer p { margin: 4px 0; }
-@media (max-width: 480px) {
-  .site-header { padding: 28px 0 16px; }
-  .site-title { font-size: 1.4rem; }
-  .post { padding: 18px 16px 14px; border-radius: 12px; }
-  .post-title { font-size: 1.16rem; }
+.related-item a.related-link { color: var(--text); font-weight: 700; text-decoration: none; display: block; line-height: 1.45; }
+.related-item a.related-link:hover { color: var(--accent); }
+.related-meta { margin-top: 4px; font-size: 0.8rem; color: var(--muted); }
+.related-item p { margin: 5px 0 0; font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+.page-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 26px 22px 24px;
+}
+.page-card h1 { margin: 0 0 14px; font-size: 1.5rem; line-height: 1.35; letter-spacing: -0.02em; }
+.page-card h2 { margin: 26px 0 8px; font-size: 1.12rem; line-height: 1.45; }
+.page-card p { margin: 10px 0; }
+.page-card ul, .page-card ol { margin: 8px 0 12px; padding-left: 1.35em; }
+.page-card li { margin: 5px 0; }
+.page-card .lead { color: var(--muted); }
+.page-card .meta-note { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.84rem; }
+.page-card .contact-box {
+  margin: 16px 0; padding: 16px 16px; border-radius: 12px;
+  background: var(--notice); border: 1px solid var(--line);
+}
+.page-card .contact-box p { margin: 6px 0; }
+.page-card .button {
+  display: inline-block; margin-top: 6px; padding: 9px 14px; border-radius: 10px;
+  background: var(--accent); color: #ffffff; font-weight: 700; text-decoration: none;
+}
+.site-footer { margin-top: 14px; padding: 18px 0 40px; color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--line); }
+.site-footer p { margin: 5px 0; }
+.site-footer .footer-count { font-weight: 700; color: var(--text); }
+.footer-links { margin-top: 8px; }
+.footer-links a { color: var(--muted); text-decoration: none; margin-right: 12px; }
+.footer-links a:hover { color: var(--accent); }
+@media (max-width: 560px) {
+  .site-header { padding: 20px 0 8px; }
+  .site-title { font-size: 1.24rem; }
+  .article { padding: 18px 16px 16px; border-radius: 14px; }
+  .article-title { font-size: 1.32rem; }
   .post-gallery { grid-template-columns: 1fr; }
+  .page-card { padding: 20px 16px 18px; border-radius: 14px; }
+  .card-inner { padding: 14px 14px 16px; }
 }
 """.strip()
 
@@ -409,9 +469,12 @@ def normalize_images(images: object, out_dir: Path | None) -> list[dict]:
     return items
 
 
-def render_image_tag(img: dict, eager: bool = False) -> str:
+def render_image_tag(img: dict, eager: bool = False, src_prefix: str = "") -> str:
+    src = img["src"]
+    if src_prefix and not _ABS_URL_RE.match(src):
+        src = src_prefix + src
     attrs = [
-        f'src="{html.escape(img["src"], quote=True)}"',
+        f'src="{html.escape(src, quote=True)}"',
         f'alt="{html.escape(img["alt"], quote=True)}"',
     ]
     dims = img.get("dims")
@@ -430,30 +493,35 @@ def render_image_tag(img: dict, eager: bool = False) -> str:
     return "<img " + " ".join(attrs) + ">"
 
 
-def render_figure(img: dict, eager: bool = False, figure_class: str = "post-figure") -> str:
+def render_figure(img: dict, eager: bool = False, figure_class: str = "post-figure", src_prefix: str = "") -> str:
     caption = img["caption"]
     if "AI 생성" not in caption:
         caption = (caption + " · " if caption else "") + AI_IMAGE_NOTE
     return (
         f'<figure class="{figure_class}">\n'
-        f"  {render_image_tag(img, eager=eager)}\n"
+        f"  {render_image_tag(img, eager=eager, src_prefix=src_prefix)}\n"
         f"  <figcaption>{html.escape(caption)}</figcaption>\n"
         "</figure>"
     )
 
 
-def render_images(images: list[dict], eager_first: bool = False) -> tuple[str, str]:
+def render_images(images: list[dict], eager_first: bool = False, src_prefix: str = "") -> tuple[str, str]:
     """(히어로 HTML, 나머지 그리드 HTML)을 돌려준다. 이미지가 없으면 빈 문자열."""
     if not images:
         return "", ""
-    hero = render_figure(images[0], eager=eager_first, figure_class="post-hero")
+    hero = render_figure(images[0], eager=eager_first, figure_class="post-hero", src_prefix=src_prefix)
     rest = images[1:]
     if not rest:
         return hero, ""
-    figures = "\n".join(render_figure(img) for img in rest)
+    figures = "\n".join(render_figure(img, src_prefix=src_prefix) for img in rest)
     grid_class = "post-gallery single" if len(rest) == 1 else "post-gallery"
     gallery = f'<div class="{grid_class}">\n{figures}\n</div>'
     return hero, gallery
+
+
+def render_card_image(img: dict, eager: bool) -> str:
+    """홈 카드 썸네일 (고정 16:9 틀 안에서 잘라 보여 줌 → CLS 방지)."""
+    return render_image_tag(img, eager=eager)
 
 
 def plain_excerpt(markdown: str, limit: int = 155) -> str:
@@ -476,98 +544,262 @@ def plain_excerpt(markdown: str, limit: int = 155) -> str:
     return text
 
 
-def render_links(links: object) -> str:
-    if not isinstance(links, list):
+def post_title(post: dict) -> str:
+    return str(post.get("title") or post.get("topic") or "제목 없음").strip() or "제목 없음"
+
+
+def post_date_iso(post: dict) -> str:
+    """글의 공개/작성 기준 ISO 날짜(YYYY-MM-DD). 없으면 빈 문자열."""
+    status = str(post.get("status") or "")
+    raw = ""
+    if status == "published" and post.get("published_at"):
+        raw = str(post.get("published_at") or "")
+    if not raw:
+        raw = str(post.get("date") or post.get("published_at") or "")
+    match = _DATE_RE.match(raw.strip())
+    if not match:
         return ""
-    rows: list[str] = []
+    return f"{match.group(1)}-{match.group(2)}-{match.group(3)}"
+
+
+def post_display_date(post: dict) -> str:
+    status = str(post.get("status") or "")
+    date_value = post.get("published_at") if status == "published" else post.get("date")
+    if not date_value:
+        date_value = post.get("date") or post.get("published_at") or ""
+    return str(date_value)
+
+
+def post_meta_description(post: dict, limit: int = 155) -> str:
+    explicit = str(post.get("meta_description") or "").strip()
+    if explicit:
+        return explicit
+    return plain_excerpt(str(post.get("blog_markdown") or ""), limit=limit) or post_title(post)
+
+
+def card_excerpt(post: dict, limit: int = 120) -> str:
+    explicit = str(post.get("summary") or "").strip()
+    if explicit:
+        return explicit
+    return plain_excerpt(str(post.get("blog_markdown") or ""), limit=limit) or post_title(post)
+
+
+def valid_affiliate_links(post: dict) -> list[dict]:
+    """실제 http(s) 주소가 들어 있는 제휴 링크만 돌려준다 (빈 자리 표시자는 제외)."""
+    links = post.get("affiliate_links")
+    if not isinstance(links, list):
+        return []
+    rows: list[dict] = []
     for link in links:
         if not isinstance(link, dict):
             continue
         url = str(link.get("url") or "").strip()
         if not re.match(r"^https?://", url):
-            continue  # 빈 자리 표시자("") 나 잘못된 주소는 공개 페이지에 내보내지 않는다
+            continue
         label = str(link.get("label") or url).strip() or url
-        rows.append(
-            f'<li><a href="{html.escape(url, quote=True)}" target="_blank" '
-            f'rel="sponsored nofollow noopener noreferrer">{html.escape(label)}</a></li>'
-        )
+        rows.append({"label": label, "url": url})
+    return rows
+
+
+def has_affiliate_links(post: dict) -> bool:
+    return bool(valid_affiliate_links(post))
+
+
+def render_links(post: dict) -> str:
+    rows = valid_affiliate_links(post)
     if not rows:
         return ""
+    items = [
+        f'<li><a href="{html.escape(link["url"], quote=True)}" target="_blank" '
+        f'rel="sponsored nofollow noopener noreferrer">{html.escape(link["label"])}</a></li>'
+        for link in rows
+    ]
     return (
         '<section class="links" aria-label="제휴 링크">\n'
         "  <h3>제휴 링크</h3>\n"
-        "  <ul>\n    " + "\n    ".join(rows) + "\n  </ul>\n"
+        "  <ul>\n    " + "\n    ".join(items) + "\n  </ul>\n"
         "</section>"
     )
 
 
-def render_post(post: dict, out_dir: Path | None = None, eager_image: bool = False) -> str:
-    status = str(post.get("status") or "")
-    post_id = str(post.get("id") or "")
-    anchor = safe_anchor(post_id)
-    title = str(post.get("title") or post.get("topic") or "제목 없음")
-    category = str(post.get("category") or "").strip()
-    date_value = post.get("published_at") if status == "published" else post.get("date")
-    if not date_value:
-        date_value = post.get("date") or ""
-    badge_label = STATUS_LABELS.get(status, status)
-    badge_class = "badge ready" if status == "ready" else "badge"
-    disclosure = str(post.get("disclosure") or "").strip() or DEFAULT_DISCLOSURE
+def render_disclosure(post: dict) -> str:
+    """대가성 문구 분리: 제휴 링크가 있을 때만 제휴 수수료 고지, 없으면 순수 비교·정보 글로 표시."""
+    if has_affiliate_links(post):
+        text = str(post.get("disclosure") or "").strip() or DEFAULT_DISCLOSURE
+        return f'<p class="disclosure affiliate-disclosure">{html.escape(text)}</p>'
+    return f'<p class="disclosure">{html.escape(NO_AFFILIATE_NOTE)}</p>'
 
-    meta_parts = [f'<span class="{badge_class}">{html.escape(badge_label)}</span>']
-    if date_value:
-        meta_parts.append(f'<time datetime="{html.escape(str(date_value), quote=True)}">{format_date(date_value)}</time>')
-    if category:
-        meta_parts.append(f"<span>{html.escape(category)}</span>")
 
-    body_html = render_markdown(str(post.get("blog_markdown") or ""))
-    links_html = render_links(post.get("affiliate_links"))
-    hero_html, gallery_html = render_images(normalize_images(post.get("images"), out_dir), eager_first=eager_image)
+def seo_escape(value: str) -> str:
+    return html.escape(str(value), quote=True)
 
-    sections = [
-        f'<article class="post" id="post-{anchor}">',
-        f'  <div class="post-meta">{"".join(meta_parts)}</div>',
-        f'  <h2 class="post-title">{html.escape(title)}</h2>',
+
+def render_json_ld_script(json_ld: dict) -> str:
+    # JSON-LD: 본문에 </script> 가 들어가도 깨지지 않게 '<' 를 이스케이프한다.
+    ld_json = json.dumps(json_ld, ensure_ascii=False, indent=2).replace("<", "\\u003c")
+    return '<script type="application/ld+json">\n' + ld_json + "\n</script>"
+
+
+def build_head_meta(
+    *,
+    title_tag: str,
+    description: str,
+    canonical: str,
+    og_type: str,
+    og_title: str,
+    og_description: str,
+    og_image: str,
+    json_ld: dict,
+    site_name: str,
+) -> str:
+    lines = [
+        f"<title>{html.escape(title_tag)}</title>",
+        f'<meta name="description" content="{seo_escape(description)}">',
+        f'<meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">',
+        f'<link rel="canonical" href="{seo_escape(canonical)}">',
+        f'<meta property="og:type" content="{seo_escape(og_type)}">',
+        f'<meta property="og:site_name" content="{seo_escape(site_name)}">',
+        '<meta property="og:locale" content="ko_KR">',
+        f'<meta property="og:title" content="{seo_escape(og_title)}">',
+        f'<meta property="og:description" content="{seo_escape(og_description)}">',
+        f'<meta property="og:url" content="{seo_escape(canonical)}">',
     ]
-    if hero_html:
-        sections.append(hero_html)
-    sections.append(f'  <div class="post-body">\n{body_html}\n  </div>')
-    if gallery_html:
-        sections.append(gallery_html)
-    if links_html:
-        sections.append(links_html)
-    sections.append(f'  <p class="disclosure">{html.escape(disclosure)}</p>')
-    sections.append("</article>")
-    return "\n".join(sections)
+    if og_image:
+        lines.append(f'<meta property="og:image" content="{seo_escape(og_image)}">')
+        lines.append(f'<meta property="og:image:alt" content="{seo_escape(og_title)} 대표 이미지">')
+    card = "summary_large_image" if og_image else "summary"
+    lines += [
+        f'<meta name="twitter:card" content="{card}">',
+        f'<meta name="twitter:title" content="{seo_escape(og_title)}">',
+        f'<meta name="twitter:description" content="{seo_escape(og_description)}">',
+    ]
+    if og_image:
+        lines.append(f'<meta name="twitter:image" content="{seo_escape(og_image)}">')
+    lines.append(render_json_ld_script(json_ld))
+    return "\n".join(lines)
 
 
-def build_json_ld(
-    title: str,
+def render_nav(prefix: str, current: str) -> str:
+    items = [
+        ("home", f"{prefix}index.html", "홈"),
+        ("about", f"{prefix}about.html", "소개"),
+        ("privacy", f"{prefix}privacy.html", "개인정보처리방침"),
+        ("contact", f"{prefix}contact.html", "문의"),
+    ]
+    anchors = []
+    for key, href, label in items:
+        attr = ' aria-current="page"' if key == current else ""
+        anchors.append(f'<a href="{href}"{attr}>{html.escape(label)}</a>')
+    return '<nav class="site-nav" aria-label="사이트 메뉴">' + "".join(anchors) + "</nav>"
+
+
+def render_footer(post_count: int, prefix: str, site_title: str, year: str) -> str:
+    return "\n".join(
+        [
+            '<footer class="site-footer">',
+            '  <div class="wrap">',
+            f'    <p class="footer-count">공개 글 {post_count}개</p>',
+            "    <p>운영 원칙: 공개된 가격·리뷰·시험 자료를 확인 기준일과 함께 정리하고, 직접 써 보지 않은 제품의 사용 후기는 쓰지 않습니다.</p>",
+            "    <p>가격·재고·평점·리뷰 수는 확인 시점에 따라 달라질 수 있습니다. AI 생성 연출 이미지는 캡션에 AI 생성 표시를 붙이며, 제휴 링크가 포함된 글에만 제휴 대가성 문구를 표시합니다.</p>",
+            f"    <p>© {html.escape(year)} {html.escape(site_title)}. 글과 이미지의 무단 전재·재배포를 금합니다. 인용한 가격·리뷰·시험 자료의 출처는 각 글에 표시합니다.</p>",
+            f'    <nav class="footer-links" aria-label="바닥글 메뉴"><a href="{prefix}about.html">소개</a><a href="{prefix}privacy.html">개인정보처리방침</a><a href="{prefix}contact.html">문의</a></nav>',
+            "  </div>",
+            "</footer>",
+        ]
+    )
+
+
+def render_document(
+    *,
+    site_title: str,
+    tagline: str,
+    title_tag: str,
+    description: str,
+    canonical: str,
+    og_type: str,
+    og_title: str,
+    og_description: str,
+    og_image: str,
+    json_ld: dict,
+    nav_prefix: str,
+    current_nav: str,
+    brand_tag: str,
+    css_href: str,
+    body_html: str,
+    post_count: int,
+    footer_year: str,
+) -> str:
+    head_meta = build_head_meta(
+        title_tag=title_tag,
+        description=description,
+        canonical=canonical,
+        og_type=og_type,
+        og_title=og_title,
+        og_description=og_description,
+        og_image=og_image,
+        json_ld=json_ld,
+        site_name=site_title,
+    )
+    return "\n".join(
+        [
+            "<!DOCTYPE html>",
+            '<html lang="ko">',
+            "<head>",
+            '<meta charset="utf-8">',
+            '<meta name="viewport" content="width=device-width, initial-scale=1">',
+            head_meta,
+            f'<link rel="stylesheet" href="{css_href}">',
+            "</head>",
+            "<body>",
+            '<header class="site-header">',
+            '  <div class="wrap">',
+            '    <div class="site-brand">',
+            f'      <{brand_tag} class="site-title"><a href="{nav_prefix}index.html">{html.escape(site_title)}</a></{brand_tag}>',
+            f'      <p class="tagline">{html.escape(tagline)}</p>' if tagline else "",
+            "    </div>",
+            "    " + render_nav(nav_prefix, current_nav),
+            "  </div>",
+            "</header>",
+            "<main>",
+            '  <div class="wrap">',
+            body_html,
+            "  </div>",
+            "</main>",
+            render_footer(post_count, nav_prefix, site_title, footer_year),
+            "</body>",
+            "</html>",
+            "",
+        ]
+    )
+
+
+def build_home_json_ld(
+    site_title: str,
     description: str,
     base_url: str,
     visible: list[dict],
     out_dir: Path | None,
 ) -> dict:
-    """Blog + 공개 글별 BlogPosting 구조화 데이터(schema.org JSON-LD)."""
-    blog_url = base_url.rstrip("/") + "/"
-    blog_id = blog_url + "#blog"
-    publisher = {"@type": "Organization", "name": title, "url": blog_url}
+    """Blog + 공개 글별 BlogPosting(개별 페이지 URL 기준) 구조화 데이터."""
+    base = base_url.rstrip("/")
+    home_url = base + "/"
+    blog_id = home_url + "#blog"
+    publisher = {"@type": "Organization", "name": site_title, "url": home_url}
     postings: list[dict] = []
     post_refs: list[dict] = []
     for post in visible:
-        post_id = str(post.get("id") or "")
-        anchor = safe_anchor(post_id)
-        url = f"{blog_url}#post-{anchor}"
-        headline = str(post.get("title") or post.get("topic") or "제목 없음")
-        date_value = str(post.get("published_at") or post.get("date") or "").strip()
-        date_iso = date_value[:10] if _DATE_RE.match(date_value) else date_value
+        post_id = safe_anchor(post.get("id") or "")
+        url = f"{base}/posts/{post_id}.html"
+        headline = post_title(post)
+        description_text = post_meta_description(post)
+        date_iso = post_date_iso(post)
         images = normalize_images(post.get("images"), out_dir)
-        image_urls = [absolute_url(img["src"], base_url) for img in images]
+        image_urls = [absolute_url(img["src"], base) for img in images]
         posting: dict = {
             "@type": "BlogPosting",
             "@id": url,
             "headline": headline,
-            "description": plain_excerpt(str(post.get("blog_markdown") or "")) or headline,
+            "description": description_text,
             "inLanguage": "ko",
             "mainEntityOfPage": {"@type": "WebPage", "@id": url},
             "url": url,
@@ -581,16 +813,16 @@ def build_json_ld(
         if image_urls:
             posting["image"] = image_urls
         postings.append(posting)
-        post_refs.append({"@type": "BlogPosting", "@id": url})
+        post_refs.append({"@type": "BlogPosting", "@id": url, "url": url, "headline": headline})
     return {
         "@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "Blog",
                 "@id": blog_id,
-                "name": title,
+                "name": site_title,
                 "description": description,
-                "url": blog_url,
+                "url": home_url,
                 "inLanguage": "ko",
                 "publisher": publisher,
                 "blogPost": post_refs,
@@ -600,32 +832,336 @@ def build_json_ld(
     }
 
 
-def render_seo_head(title: str, description: str, base_url: str, og_image: str, json_ld: dict) -> str:
-    page_url = base_url.rstrip("/") + "/"
-    esc = lambda value: html.escape(value, quote=True)  # noqa: E731
-    lines = [
-        f'<link rel="canonical" href="{esc(page_url)}">',
-        '<meta property="og:type" content="website">',
-        '<meta property="og:site_name" content="' + esc(title) + '">',
-        '<meta property="og:locale" content="ko_KR">',
-        f'<meta property="og:title" content="{esc(title)}">',
-        f'<meta property="og:description" content="{esc(description)}">',
-        f'<meta property="og:url" content="{esc(page_url)}">',
+def build_post_json_ld(
+    post: dict,
+    site_title: str,
+    base_url: str,
+    out_dir: Path | None,
+) -> dict:
+    """개별 글 페이지용 BlogPosting 구조화 데이터 (절대 URL)."""
+    base = base_url.rstrip("/")
+    home_url = base + "/"
+    post_id = safe_anchor(post.get("id") or "")
+    url = f"{base}/posts/{post_id}.html"
+    title = post_title(post)
+    description = post_meta_description(post)
+    date_iso = post_date_iso(post)
+    images = normalize_images(post.get("images"), out_dir)
+    image_urls = [absolute_url(img["src"], base) for img in images]
+    org = {"@type": "Organization", "name": site_title, "url": home_url}
+    data: dict = {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "@id": url,
+        "url": url,
+        "headline": title,
+        "description": description,
+        "inLanguage": "ko",
+        "author": org,
+        "publisher": org,
+        "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+        "isPartOf": {
+            "@type": "Blog",
+            "@id": home_url + "#blog",
+            "name": site_title,
+            "url": home_url,
+        },
+    }
+    if date_iso:
+        data["datePublished"] = date_iso
+        data["dateModified"] = date_iso
+    if image_urls:
+        data["image"] = image_urls
+    return data
+
+
+def render_home_cards(visible: list[dict], out_dir: Path | None, has_posts: bool) -> str:
+    if not visible:
+        return (
+            '<section class="empty">\n'
+            "  <h2>아직 공개된 글이 없어요</h2>\n"
+            "  <p>첫 글이 준비되면 이곳에 표시됩니다.</p>\n"
+            "</section>"
+        )
+    cards: list[str] = []
+    for index, post in enumerate(visible):
+        post_id = safe_anchor(post.get("id") or "")
+        href = f"posts/{post_id}.html"
+        title = post_title(post)
+        status = str(post.get("status") or "")
+        badge_label = STATUS_LABELS.get(status, status)
+        badge_class = "badge ready" if status == "ready" else "badge"
+        date_value = post_display_date(post)
+        category = str(post.get("category") or "").strip()
+        meta_parts = [f'<span class="{badge_class}">{html.escape(badge_label)}</span>']
+        if date_value:
+            meta_parts.append(
+                f'<time datetime="{html.escape(date_value, quote=True)}">{format_date(date_value)}</time>'
+            )
+        if category:
+            meta_parts.append(f"<span>{html.escape(category)}</span>")
+
+        images = normalize_images(post.get("images"), out_dir)
+        thumb_html = ""
+        if images:
+            # 첫 카드(가장 위 공개 글)의 썸네일만 eager, 나머지는 lazy
+            eager = index == 0
+            thumb_html = (
+                f'  <a class="card-thumb" href="{href}" tabindex="-1" aria-hidden="true">\n'
+                f"    {render_card_image(images[0], eager=eager)}\n"
+                "  </a>"
+            )
+        card = "\n".join(
+            [
+                '<article class="card">',
+                thumb_html,
+                '  <div class="card-inner">',
+                f'    <div class="card-meta">{"".join(meta_parts)}</div>',
+                f'    <h2 class="card-title"><a href="{href}">{html.escape(title)}</a></h2>',
+                f'    <p class="card-summary">{html.escape(card_excerpt(post))}</p>',
+                f'    <a class="more-link" href="{href}" aria-label="{html.escape(title)} 자세히 보기">자세히 보기</a>',
+                "  </div>",
+                "</article>",
+            ]
+        )
+        cards.append(card)
+    return (
+        '<h2 class="home-heading">최신 글</h2>\n'
+        '<div class="card-list">\n' + "\n".join(cards) + "\n</div>"
+    )
+
+
+def render_related(current_post: dict, visible: list[dict], out_dir: Path | None) -> str:
+    current_id = str(current_post.get("id") or "")
+    others = [p for p in visible if str(p.get("id") or "") != current_id]
+    if not others:
+        return ""
+    current_category = str(current_post.get("category") or "")
+    # 같은 카테고리 글을 앞에 두고, 나머지는 최신 순서 유지
+    same = [p for p in others if str(p.get("category") or "") == current_category]
+    rest = [p for p in others if p not in same]
+    ordered = (same + rest)[:3]
+    items: list[str] = []
+    for other in ordered:
+        other_id = safe_anchor(other.get("id") or "")
+        href = f"{other_id}.html"
+        title = post_title(other)
+        date_value = post_display_date(other)
+        category = str(other.get("category") or "").strip()
+        meta_bits = []
+        if date_value:
+            meta_bits.append(f'<time datetime="{html.escape(date_value, quote=True)}">{format_date(date_value)}</time>')
+        if category:
+            meta_bits.append(html.escape(category))
+        meta_html = " · ".join(meta_bits)
+        items.append(
+            "\n".join(
+                [
+                    '  <li class="related-item">',
+                    f'    <a class="related-link" href="{href}">{html.escape(title)}</a>',
+                    f'    <div class="related-meta">{meta_html}</div>' if meta_html else "",
+                    f"    <p>{html.escape(card_excerpt(other, limit=90))}</p>",
+                    "  </li>",
+                ]
+            )
+        )
+    return (
+        '<section class="related" aria-label="다른 글 보기">\n'
+        "  <h2>다른 글 보기</h2>\n"
+        '  <ul class="related-list">\n' + "\n".join(items) + "\n  </ul>\n"
+        "</section>"
+    )
+
+
+def render_post_page(
+    post: dict,
+    visible: list[dict],
+    out_dir: Path | None,
+    *,
+    site_title: str,
+    tagline: str,
+    base_url: str,
+    og_image: str,
+    post_count: int,
+    footer_year: str,
+) -> str:
+    post_id = safe_anchor(post.get("id") or "")
+    status = str(post.get("status") or "")
+    title = post_title(post)
+    category = str(post.get("category") or "").strip()
+    date_value = post_display_date(post)
+    badge_label = STATUS_LABELS.get(status, status)
+    badge_class = "badge ready" if status == "ready" else "badge"
+    description = post_meta_description(post)
+    canonical = f"{base_url.rstrip('/')}/posts/{post_id}.html"
+
+    meta_parts = [f'<span class="{badge_class}">{html.escape(badge_label)}</span>']
+    if date_value:
+        meta_parts.append(
+            f'<time datetime="{html.escape(date_value, quote=True)}">{format_date(date_value)}</time>'
+        )
+    if category:
+        meta_parts.append(f"<span>{html.escape(category)}</span>")
+
+    images = normalize_images(post.get("images"), out_dir)
+    hero_html, gallery_html = render_images(images, eager_first=True, src_prefix="../")
+    body_html = render_markdown(str(post.get("blog_markdown") or ""))
+    links_html = render_links(post)
+    disclosure_html = render_disclosure(post)
+    related_html = render_related(post, visible, out_dir)
+
+    article_sections = [
+        f'<nav class="breadcrumb" aria-label="위치"><a href="../index.html">홈</a> › <span>글</span></nav>',
+        '<article class="article">',
+        f'  <div class="article-meta">{"".join(meta_parts)}</div>',
+        f'  <h1 class="article-title">{html.escape(title)}</h1>',
     ]
-    if og_image:
-        lines.append(f'<meta property="og:image" content="{esc(og_image)}">')
-        lines.append('<meta property="og:image:alt" content="' + esc(title) + ' 대표 이미지">')
-    lines += [
-        '<meta name="twitter:card" content="summary_large_image">',
-        f'<meta name="twitter:title" content="{esc(title)}">',
-        f'<meta name="twitter:description" content="{esc(description)}">',
-    ]
-    if og_image:
-        lines.append(f'<meta name="twitter:image" content="{esc(og_image)}">')
-    # JSON-LD: 본문에 </script> 가 들어가도 깨지지 않게 '<' 를 이스케이프한다.
-    ld_json = json.dumps(json_ld, ensure_ascii=False, indent=2).replace("<", "\\u003c")
-    lines.append('<script type="application/ld+json">\n' + ld_json + "\n</script>")
-    return "\n".join(lines)
+    if hero_html:
+        article_sections.append(hero_html)
+    article_sections.append(f'  <div class="post-body">\n{body_html}\n  </div>')
+    if gallery_html:
+        article_sections.append(gallery_html)
+    if links_html:
+        article_sections.append(links_html)
+    article_sections.append(disclosure_html)
+    article_sections.append("</article>")
+    if related_html:
+        article_sections.append(related_html)
+    body = "\n".join(article_sections)
+
+    page_og_image = absolute_url(images[0]["src"], base_url) if images else og_image
+    json_ld = build_post_json_ld(post, site_title, base_url, out_dir)
+    return render_document(
+        site_title=site_title,
+        tagline=tagline,
+        title_tag=f"{title} | {site_title}",
+        description=description,
+        canonical=canonical,
+        og_type="article",
+        og_title=title,
+        og_description=description,
+        og_image=page_og_image,
+        json_ld=json_ld,
+        nav_prefix="../",
+        current_nav="home",
+        brand_tag="p",
+        css_href="../assets/style.css",
+        body_html=body,
+        post_count=post_count,
+        footer_year=footer_year,
+    )
+
+
+def render_about_body() -> str:
+    return "\n".join(
+        [
+            '<article class="page-card">',
+            "  <h1>소개 · 편집 기준</h1>",
+            '  <p class="lead">「생활·살림·가전 노트」는 생활·살림·가전 제품을 고를 때 필요한 공개 정보를 정리하는 정보 블로그입니다.</p>',
+            "  <h2>운영 목적</h2>",
+            "  <p>계절마다 바뀌는 실용 생활용품(난방·가습기 등)을 중심으로, 공개된 가격·평점·리뷰 지표와 공공기관 시험 자료를 용도별로 비교해 선택 기준을 정리합니다. 특정 판매처나 브랜드의 요청으로 쓴 홍보글이 아니며, 광고·제휴가 포함된 경우에는 해당 글에 분명히 표시합니다.</p>",
+            "  <h2>편집 기준</h2>",
+            "  <ul>",
+            "    <li><strong>확인 기준일 명시</strong>: 글마다 가격·평점·리뷰 수를 확인한 기준일(예: 2026-12-21 공개 관측가)을 표시하고, 확인 시점에 따라 달라질 수 있음을 안내합니다.</li>",
+            "    <li><strong>출처 표시</strong>: 소음·전기요금 등 시험 수치는 출처(예: 한국소비자원 시험 결과와 시험일)와 계산 기준을 함께 적습니다.</li>",
+            "    <li><strong>사용 후기 원칙</strong>: 직접 써 보지 않은 제품의 사용 후기는 쓰지 않고, 공개된 정보와 리뷰 지표를 정리합니다.</li>",
+            "    <li><strong>과장 표현 지양</strong>: 단정적·과장된 표현을 피하고, 누구에게 맞는지와 구매 전에 확인할 점을 함께 안내합니다.</li>",
+            "    <li><strong>정정</strong>: 가격·수치 오류나 출처 정정이 필요하면 <a href=\"" + CONTACT_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">문의 채널</a>로 알려 주세요. 확인 뒤 글을 수정합니다.</li>",
+            "  </ul>",
+            "  <h2>AI 생성 연출 이미지 고지</h2>",
+            "  <p>글에 사용된 연출 이미지는 이해를 돕기 위한 <strong>AI 생성 이미지</strong>이며 실제 판매 제품의 사진이 아닙니다. 모든 이미지 캡션에 “AI 생성” 표시를 붙입니다. 실제 제품의 외형·색상·구성은 판매처의 공식 제품 정보를 확인해 주세요.</p>",
+            "  <h2>제휴 링크 표시 원칙</h2>",
+            "  <ul>",
+            "    <li><strong>제휴 링크가 없는 글</strong>: “제휴 링크·광고 미포함 순수 비교·정보 글”로 표시합니다.</li>",
+            "    <li><strong>제휴 링크가 있는 글</strong>: 글 본문에 제휴 활동 대가성 문구를 표시하고, 제휴 링크에는 <code>sponsored nofollow</code> 속성을 적용합니다.</li>",
+            "    <li>제휴 링크가 있어도 가격·평점·순위 해석은 동일한 편집 기준을 따릅니다.</li>",
+            "  </ul>",
+            "  <h2>운영 정보</h2>",
+            "  <p>이 사이트는 GitHub Pages로 무료 호스팅되며, 회원 가입이나 로그인 기능이 없습니다. 자세한 내용은 <a href=\"privacy.html\">개인정보처리방침</a>을 참고하세요.</p>",
+            '  <p class="meta-note">편집 기준 최종 확인일: ' + PRIVACY_EFFECTIVE_DATE + "</p>",
+            "</article>",
+        ]
+    )
+
+
+def render_privacy_body() -> str:
+    return "\n".join(
+        [
+            '<article class="page-card">',
+            "  <h1>개인정보처리방침</h1>",
+            '  <p class="lead">시행일: ' + PRIVACY_EFFECTIVE_DATE + "</p>",
+            "  <p>「생활·살림·가전 노트」(이하 “사이트”)는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보 처리 방침을 안내합니다.</p>",
+            "  <h2>1. 수집하는 개인정보</h2>",
+            "  <ul>",
+            "    <li>사이트는 <strong>회원 가입·로그인·댓글 기능이 없으며</strong>, 운영자가 이용자에게 이름·전화번호·주소 등을 직접 입력받아 수집하지 않습니다.</li>",
+            "    <li>문의는 공개 이슈 게시판(GitHub Issues)을 통해서만 받으며, 이슈에 적은 내용과 GitHub 계정 정보는 GitHub의 정책에 따라 처리됩니다. 이슈에 개인정보(연락처 등)를 적지 마세요.</li>",
+            "  </ul>",
+            "  <h2>2. 자동으로 수집될 수 있는 정보 (호스팅 접속 로그)</h2>",
+            "  <ul>",
+            "    <li>사이트는 GitHub Pages로 호스팅됩니다. GitHub는 사이트 접속 시 IP 주소, 브라우저·기기 정보, 요청 일시, 방문한 페이지 등의 접속 로그를 서비스 제공·보안 목적으로 수집·처리할 수 있습니다.</li>",
+            "    <li>이 로그는 운영자가 직접 열람하거나 별도로 저장하지 않으며, GitHub의 개인정보처리방침(<a href=\"" + GITHUB_PRIVACY_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub General Privacy Statement</a>)이 적용됩니다.</li>",
+            "  </ul>",
+            "  <h2>3. 쿠키 · 광고 (향후 Google AdSense 도입 가능성)</h2>",
+            "  <ul>",
+            "    <li>현재 사이트는 자체 쿠키나 추적 스크립트를 사용하지 않습니다.</li>",
+            "    <li>향후 <strong>Google AdSense 등 제3자 광고</strong>를 도입할 수 있습니다. 이 경우 Google을 포함한 제3자 광고 사업자는 쿠키를 사용하여 이용자의 이전 방문 기록에 기반한 맞춤 광고를 게재할 수 있습니다.</li>",
+            "    <li>이용자는 <a href=\"" + ADS_SETTINGS_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있으며, Google의 광고 쿠키 사용 방식은 <a href=\"" + ADS_POLICY_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Google 광고 정책 안내</a>에서 확인할 수 있습니다.</li>",
+            "    <li>광고가 도입되면 이 방침을 갱신하여 시행일과 함께 게시합니다.</li>",
+            "  </ul>",
+            "  <h2>4. 외부 링크</h2>",
+            "  <ul>",
+            "    <li>글 본문에는 판매처·공공기관·시험기관·GitHub 등 외부 사이트로 연결되는 링크가 포함될 수 있습니다.</li>",
+            "    <li>외부 사이트로 이동한 뒤의 개인정보 처리에는 해당 사이트의 개인정보처리방침이 적용되며, 사이트는 이에 대해 책임지지 않습니다.</li>",
+            "    <li>제휴 관계가 있는 링크가 포함된 글에는 본문에 대가성 문구를 표시합니다.</li>",
+            "  </ul>",
+            "  <h2>5. 이용자의 권리 및 문의</h2>",
+            "  <p>개인정보 관련 문의, 게시물 정정 요청은 <a href=\"contact.html\">문의 페이지</a> 또는 <a href=\"" + CONTACT_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub Issues</a>로 연락해 주세요. 확인 후 지체 없이 답변·조치합니다.</p>",
+            "  <h2>6. 방침의 변경</h2>",
+            "  <p>이 방침이 변경되면 이 페이지에 변경 내용과 시행일을 게시합니다.</p>",
+            '  <p class="meta-note">시행일: ' + PRIVACY_EFFECTIVE_DATE + "</p>",
+            "</article>",
+        ]
+    )
+
+
+def render_contact_body() -> str:
+    return "\n".join(
+        [
+            '<article class="page-card">',
+            "  <h1>문의</h1>",
+            '  <p class="lead">글 내용 정정, 출처·저작권 관련 요청, 제휴·협업 문의는 아래 공개 채널로 받습니다.</p>',
+            '  <div class="contact-box">',
+            "    <p><strong>공개 문의 채널: GitHub Issues</strong></p>",
+            "    <p>저장소 이슈 페이지에서 <em>New issue</em>를 눌러 문의 내용을 남겨 주세요. 글 제목이나 주소를 함께 적어 주시면 확인이 빠릅니다.</p>",
+            '    <p><a class="button" href="' + CONTACT_URL + '" target="_blank" rel="noopener noreferrer">GitHub Issues 열기</a></p>',
+            "  </div>",
+            "  <h2>문의 전에 알려 드립니다</h2>",
+            "  <ul>",
+            "    <li>개인정보 보호와 스팸 방지를 위해 <strong>운영자의 개인 전화번호·개인 이메일은 공개하지 않습니다.</strong> 모든 문의는 위 GitHub Issues 채널로만 받습니다.</li>",
+            "    <li>이슈는 공개 게시판이므로 전화번호·이메일·주소 등 <strong>개인정보를 적지 마세요.</strong></li>",
+            "    <li>이슈 작성에는 GitHub 계정 로그인이 필요합니다.</li>",
+            "    <li>가격·재고·평점은 확인 시점에 따라 달라지므로, 구매 전 판매처 공식 정보를 다시 확인해 주세요. 단순 가격 문의보다는 오류·정정 제보를 환영합니다.</li>",
+            "    <li>광고성 문의나 반복 스팸은 답변하지 않을 수 있습니다.</li>",
+            "  </ul>",
+            "  <h2>미디어 · 인용</h2>",
+            "  <p>글과 AI 생성 연출 이미지의 무단 전재·재배포를 금합니다. 인용이 필요한 경우 출처(페이지 주소)와 함께 문의 채널로 알려 주세요. 이미지는 실제 제품 사진이 아닌 연출 이미지임을 함께 표시해 주세요.</p>",
+            '  <p class="meta-note">문의 안내 최종 확인일: ' + PRIVACY_EFFECTIVE_DATE + "</p>",
+            "</article>",
+        ]
+    )
+
+
+def render_static_page_json_ld(page_title: str, description: str, url: str, site_title: str, home_url: str) -> dict:
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": url,
+        "url": url,
+        "name": page_title,
+        "description": description,
+        "inLanguage": "ko",
+        "isPartOf": {"@type": "WebSite", "name": site_title, "url": home_url},
+    }
 
 
 def render_robots(base_url: str = SITE_URL) -> str:
@@ -633,58 +1169,28 @@ def render_robots(base_url: str = SITE_URL) -> str:
     return f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n"
 
 
-def render_sitemap(base_url: str, lastmod: str) -> str:
-    loc = html.escape(base_url.rstrip("/") + "/", quote=True)
+def render_sitemap(entries: list[dict]) -> str:
+    """entries: [{"loc":..., "lastmod":..., "changefreq":..., "priority":...}, ...]"""
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        "  <url>",
-        f"    <loc>{loc}</loc>",
     ]
-    if lastmod:
-        lines.append(f"    <lastmod>{html.escape(lastmod[:10], quote=True)}</lastmod>")
-    lines += ["    <changefreq>daily</changefreq>", "    <priority>1.0</priority>", "  </url>", "</urlset>", ""]
+    for entry in entries:
+        lines.append("  <url>")
+        lines.append(f"    <loc>{seo_escape(entry['loc'])}</loc>")
+        if entry.get("lastmod"):
+            lines.append(f"    <lastmod>{seo_escape(entry['lastmod'][:10])}</lastmod>")
+        if entry.get("changefreq"):
+            lines.append(f"    <changefreq>{seo_escape(entry['changefreq'])}</changefreq>")
+        if entry.get("priority"):
+            lines.append(f"    <priority>{seo_escape(entry['priority'])}</priority>")
+        lines.append("  </url>")
+    lines.append("</urlset>")
+    lines.append("")
     return "\n".join(lines)
 
 
-def render_page(title: str, tagline: str, posts_html: str, post_count: int, seo_head: str = "") -> str:
-    description = tagline or title
-    return "\n".join(
-        [
-            "<!DOCTYPE html>",
-            '<html lang="ko">',
-            "<head>",
-            '<meta charset="utf-8">',
-            '<meta name="viewport" content="width=device-width, initial-scale=1">',
-            f"<title>{html.escape(title)}</title>",
-            f'<meta name="description" content="{html.escape(description, quote=True)}">',
-            f'<meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">',
-            seo_head,
-            f"<style>\n{CSS}\n</style>",
-            "</head>",
-            "<body>",
-            '<div class="wrap">',
-            '<header class="site-header">',
-            f'  <h1 class="site-title">{html.escape(title)}</h1>',
-            f'  <p class="tagline">{html.escape(tagline)}</p>' if tagline else "",
-            "</header>",
-            "<main>",
-            posts_html,
-            "</main>",
-            '<footer class="site-footer">',
-            f"  <p>공개 글 {post_count}개</p>",
-            "  <p>가격·재고·평점·리뷰 수는 확인 시점에 따라 달라질 수 있습니다.</p>",
-            "  <p>이 블로그의 일부 포스팅은 제휴 활동의 일환으로 일정액의 수수료를 제공받습니다.</p>",
-            "</footer>",
-            "</div>",
-            "</body>",
-            "</html>",
-            "",
-        ]
-    )
-
-
-def build(queue_path: Path, out_dir: Path, base_url: str = SITE_URL) -> tuple[int, int, int]:
+def build(queue_path: Path, out_dir: Path, base_url: str = SITE_URL) -> dict:
     data, posts = load_queue(queue_path)
 
     site = data.get("site") if isinstance(data, dict) and isinstance(data.get("site"), dict) else {}
@@ -699,70 +1205,188 @@ def build(queue_path: Path, out_dir: Path, base_url: str = SITE_URL) -> tuple[in
     ready.sort(key=lambda p: str(p.get("date") or ""), reverse=True)
     visible = published + ready
 
-    # 대표 이미지(og:image) 후보: 목록에서 가장 먼저 보이는 이미지 (최신 공개 글의 첫 이미지).
-    # 이미지가 없는 글은 건너뛰고, 그 이미지만 loading="eager"로 즉시 불러온다.
-    first_image_index: int | None = None
+    base = base_url.rstrip("/")
+    home_url = base + "/"
+
+    # 사이트 대표 이미지: 목록에서 가장 먼저 보이는 이미지 (최신 공개 글의 첫 이미지)
     og_image = ""
-    for index, post in enumerate(visible):
+    for post in visible:
         post_images = normalize_images(post.get("images"), out_dir)
         if post_images:
-            first_image_index = index
-            og_image = absolute_url(post_images[0]["src"], base_url)
+            og_image = absolute_url(post_images[0]["src"], base)
             break
 
-    if visible:
-        posts_html = "\n\n".join(
-            render_post(post, out_dir=out_dir, eager_image=(index == first_image_index))
-            for index, post in enumerate(visible)
-        )
-    else:
-        posts_html = (
-            '<section class="empty">\n'
-            "  <h2>아직 공개된 글이 없어요</h2>\n"
-            "  <p>첫 글이 준비되면 이곳에 표시됩니다.</p>\n"
-            "</section>"
-        )
-
-    description = tagline or title
-
-    # Open Graph 대표 이미지: 가장 앞(최신) 공개 글의 첫 번째 이미지 절대 URL
-    json_ld = build_json_ld(title, description, base_url, visible, out_dir)
-    seo_head = render_seo_head(title, description, base_url, og_image, json_ld)
-    page = render_page(title, tagline, posts_html, len(visible), seo_head=seo_head)
+    # 날짜: 공개 글 날짜 + 정적 페이지 기준일 중 가장 늦은 날짜
+    date_values = [post_date_iso(post) for post in visible if post_date_iso(post)]
+    date_values.append(PRIVACY_EFFECTIVE_DATE)
+    site_lastmod = max(date_values)
+    footer_year = site_lastmod[:4]
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "index.html").write_text(page, encoding="utf-8")
+    assets_dir = out_dir / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    (assets_dir / "style.css").write_text(CSS + "\n", encoding="utf-8")
+
+    # ── 홈 ──────────────────────────────────────────────────────────────
+    home_description = tagline or title
+    home_cards = render_home_cards(visible, out_dir, has_posts=bool(visible))
+    home_json_ld = build_home_json_ld(title, home_description, base, visible, out_dir)
+    home_page = render_document(
+        site_title=title,
+        tagline=tagline,
+        title_tag=title,
+        description=home_description,
+        canonical=home_url,
+        og_type="website",
+        og_title=title,
+        og_description=home_description,
+        og_image=og_image,
+        json_ld=home_json_ld,
+        nav_prefix="",
+        current_nav="home",
+        brand_tag="h1",
+        css_href="assets/style.css",
+        body_html=home_cards,
+        post_count=len(visible),
+        footer_year=footer_year,
+    )
+    (out_dir / "index.html").write_text(home_page, encoding="utf-8")
+
+    # ── 개별 글 페이지 (posts/{id}.html) ─────────────────────────────────
+    posts_dir = out_dir / "posts"
+    posts_dir.mkdir(parents=True, exist_ok=True)
+    keep_names: set[str] = set()
+    for post in visible:
+        post_id = safe_anchor(post.get("id") or "")
+        filename = f"{post_id}.html"
+        keep_names.add(filename)
+        page = render_post_page(
+            post,
+            visible,
+            out_dir,
+            site_title=title,
+            tagline=tagline,
+            base_url=base,
+            og_image=og_image,
+            post_count=len(visible),
+            footer_year=footer_year,
+        )
+        (posts_dir / filename).write_text(page, encoding="utf-8")
+    # 공개 대상에서 빠진 글(draft 전환·삭제)의 이전 페이지는 남기지 않는다
+    removed_stale = 0
+    for existing in sorted(posts_dir.glob("*.html")):
+        if existing.name not in keep_names:
+            existing.unlink()
+            removed_stale += 1
+
+    # ── 정적 신뢰 페이지 3종 ────────────────────────────────────────────
+    static_pages = [
+        (
+            "about.html",
+            "소개",
+            "소개",
+            "생활·살림·가전 제품을 공개 가격·리뷰·시험 자료 기준으로 정리하는 편집 기준과 AI 연출 이미지·제휴 링크 표시 원칙을 안내합니다.",
+            render_about_body(),
+            "about",
+        ),
+        (
+            "privacy.html",
+            "개인정보처리방침",
+            "개인정보처리방침",
+            "회원 가입·직접 개인정보 수집 없음, GitHub Pages 접속 로그, 향후 Google AdSense·제3자 쿠키 광고, 외부 링크에 대한 안내입니다.",
+            render_privacy_body(),
+            "privacy",
+        ),
+        (
+            "contact.html",
+            "문의",
+            "문의",
+            "글 정정·출처·저작권·제휴 문의는 GitHub Issues 공개 채널로 받습니다. 개인 전화번호·개인 이메일은 공개하지 않습니다.",
+            render_contact_body(),
+            "contact",
+        ),
+    ]
+    for filename, nav_key, page_h1, desc, body, current_nav in static_pages:
+        page_url = f"{base}/{filename}"
+        page_title_tag = f"{page_h1} | {title}"
+        json_ld = render_static_page_json_ld(page_h1, desc, page_url, title, home_url)
+        page = render_document(
+            site_title=title,
+            tagline=tagline,
+            title_tag=page_title_tag,
+            description=desc,
+            canonical=page_url,
+            og_type="website",
+            og_title=page_title_tag,
+            og_description=desc,
+            og_image=og_image,
+            json_ld=json_ld,
+            nav_prefix="",
+            current_nav=current_nav,
+            brand_tag="p",
+            css_href="assets/style.css",
+            body_html=body,
+            post_count=len(visible),
+            footer_year=footer_year,
+        )
+        (out_dir / filename).write_text(page, encoding="utf-8")
+
     nojekyll = out_dir / ".nojekyll"
     if not nojekyll.exists():
         nojekyll.write_text("", encoding="utf-8")
 
-    # 검색엔진용 robots.txt / sitemap.xml (직접 쓰지 않고 빌드가 항상 생성)
-    (out_dir / "robots.txt").write_text(render_robots(base_url), encoding="utf-8")
-    date_values = [
-        str(post.get("published_at") or post.get("date") or "").strip()
-        for post in visible
-        if str(post.get("published_at") or post.get("date") or "").strip()
-    ]
-    lastmod = max(date_values)[:10] if date_values else ""
-    (out_dir / "sitemap.xml").write_text(render_sitemap(base_url, lastmod), encoding="utf-8")
+    # ── robots.txt / sitemap.xml ─────────────────────────────────────────
+    (out_dir / "robots.txt").write_text(render_robots(base), encoding="utf-8")
 
-    return len(published), len(ready), len(hidden)
+    sitemap_entries: list[dict] = [
+        {"loc": home_url, "lastmod": site_lastmod, "changefreq": "daily", "priority": "1.0"}
+    ]
+    for post in visible:
+        post_id = safe_anchor(post.get("id") or "")
+        sitemap_entries.append(
+            {
+                "loc": f"{base}/posts/{post_id}.html",
+                "lastmod": post_date_iso(post) or site_lastmod,
+                "changefreq": "weekly",
+                "priority": "0.8",
+            }
+        )
+    for filename in ("about.html", "privacy.html", "contact.html"):
+        sitemap_entries.append(
+            {
+                "loc": f"{base}/{filename}",
+                "lastmod": PRIVACY_EFFECTIVE_DATE,
+                "changefreq": "monthly",
+                "priority": "0.3",
+            }
+        )
+    (out_dir / "sitemap.xml").write_text(render_sitemap(sitemap_entries), encoding="utf-8")
+
+    return {
+        "published": len(published),
+        "ready": len(ready),
+        "hidden": len(hidden),
+        "visible": len(visible),
+        "removed_stale": removed_stale,
+    }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="queue/posts.json → docs/index.html 정적 블로그 생성")
+    parser = argparse.ArgumentParser(description="queue/posts.json → docs/ 다중 페이지 정적 블로그 생성")
     parser.add_argument("--queue", default=str(DEFAULT_QUEUE_PATH), help="posts.json 경로 (기본: queue/posts.json)")
     parser.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR), help="출력 폴더 (기본: docs)")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
-    n_published, n_ready, n_hidden = build(Path(args.queue), out_dir)
-    print(f"[SEO] robots.txt / sitemap.xml / JSON-LD 포함 ({SITE_URL}) 생성")
+    stats = build(Path(args.queue), out_dir)
+    print(f"[SEO] 사이트맵·robots·JSON-LD·canonical/OG 포함 ({SITE_URL}) 생성")
     print(
-        f"[완료] {out_dir / 'index.html'} 생성: "
-        f"발행됨 {n_published}개, 공개 예정 {n_ready}개, 숨김(draft 등) {n_hidden}개"
+        f"[완료] {out_dir} 생성: 홈 + 개별 글 {stats['visible']}개 + 소개/개인정보처리방침/문의 "
+        f"(발행됨 {stats['published']}개, 공개 예정 {stats['ready']}개, 숨김(draft 등) {stats['hidden']}개)"
     )
-    if n_published + n_ready == 0:
+    if stats["removed_stale"]:
+        print(f"       공개 대상에서 빠진 이전 글 페이지 {stats['removed_stale']}개를 정리했습니다.")
+    if stats["visible"] == 0:
         print("       공개할 글이 없어 안내 화면만 생성했습니다. (draft 내용은 노출되지 않습니다)")
     return 0
 
