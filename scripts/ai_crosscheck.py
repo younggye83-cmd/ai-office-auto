@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""queue/posts.json 를 로컬 규칙 + (선택) Gemini·Grok 텍스트 크로스체크로 검수해 queue/quality_log.json 에 기록한다.
+"""queue/posts.json 를 로컬 규칙 + (선택) Gemini·Grok·Groq 텍스트 크로스체크로 검수해 queue/quality_log.json 에 기록한다.
 
 - Python 3 표준 라이브러리만 사용합니다.
 - 제미나이(Gemini REST API)는 **텍스트/SEO/팩트 크로스체크 전용**입니다. 이미지 생성(Imagen 등)은 사용하지 않습니다.
 - 환경변수 (모두 선택)
     GEMINI_API_KEY   있으면 Google Gemini API로 SEO 제목·메타·과장 문구·중복 체크 피드백을 수집
     GEMINI_MODEL     기본값 gemini-3.8-flash
+    GROQ_API_KEY     있으면 Groq 무료 API로 크로스체크 — Gemini가 설정돼 있으면 제2 크로스체크,
+                     Gemini가 429 일일 한도 초과·오류·미설정이면 자동 백업 크로스체크
+    GROQ_MODEL       기본값 llama-3.3-70b-versatile
     XAI_API_KEY      있으면 xAI Grok API로 제2 크로스체크
     XAI_MODEL        기본값 grok-3-mini
 - 키가 없거나 --dry-run 이어도 로컬 규칙 기반 검수가 항상 실행됩니다.
@@ -17,6 +20,7 @@
     python3 scripts/ai_crosscheck.py --dry-run
     python3 scripts/ai_crosscheck.py
     GEMINI_API_KEY=... python3 scripts/ai_crosscheck.py
+    GROQ_API_KEY=... python3 scripts/ai_crosscheck.py
 """
 
 from __future__ import annotations
@@ -44,8 +48,10 @@ DEFAULT_QUEUE_PATH = ROOT / "queue" / "posts.json"
 DEFAULT_LOG_PATH = ROOT / "queue" / "quality_log.json"
 
 GEMINI_MODEL_DEFAULT = "gemini-3.8-flash"
+GROQ_MODEL_DEFAULT = "llama-3.3-70b-versatile"
 XAI_MODEL_DEFAULT = "grok-3-mini"
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 XAI_ENDPOINT = "https://api.x.ai/v1/chat/completions"
 HTTP_TIMEOUT_SECONDS = 60
 HTTP_TIMEOUT_RETRIES = 1  # 시간 초과는 1회 재시도
@@ -483,8 +489,8 @@ def call_gemini(api_key: str, model: str, prompt: str, secrets: list[str]) -> di
         return {"status": "error", "model": model, "note": summarize_error(str(exc), secrets)}
 
 
-def call_grok(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict:
-    """xAI Grok API 텍스트 검수 (chat/completions)."""
+def call_openai_compatible(endpoint: str, api_key: str, model: str, prompt: str, secrets: list[str]) -> dict:
+    """OpenAI 호환 chat/completions 엔드포인트 호출 (Groq·xAI 공용)."""
     payload = {
         "model": model,
         "messages": [
@@ -494,7 +500,7 @@ def call_grok(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict
         "temperature": 0.2,
     }
     try:
-        response = http_post_json(XAI_ENDPOINT, payload, {"Authorization": f"Bearer {api_key}"})
+        response = http_post_json(endpoint, payload, {"Authorization": f"Bearer {api_key}"})
         choices = response.get("choices") or []
         if not choices:
             raise RuntimeError("choices 가 비어 있음")
@@ -503,6 +509,20 @@ def call_grok(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict
         return {"status": "ok", "model": model, "review": review}
     except Exception as exc:  # noqa: BLE001
         return {"status": "error", "model": model, "note": summarize_error(str(exc), secrets)}
+
+
+def call_grok(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict:
+    """xAI Grok API 텍스트 검수 (chat/completions)."""
+    return call_openai_compatible(XAI_ENDPOINT, api_key, model, prompt, secrets)
+
+
+def call_groq(api_key: str, model: str, prompt: str, secrets: list[str]) -> dict:
+    """Groq 무료 API 텍스트 검수 (OpenAI 호환 chat/completions, Authorization: Bearer).
+
+    Gemini가 설정돼 있으면 제2 크로스체크, Gemini가 429 일일 한도 초과·오류·미설정이면
+    자동 백업 크로스체크 역할을 한다 (역할은 호출하는 쪽에서 role 로 기록).
+    """
+    return call_openai_compatible(GROQ_ENDPOINT, api_key, model, prompt, secrets)
 
 
 def write_log(path: Path, data: dict) -> None:
@@ -515,7 +535,7 @@ def write_log(path: Path, data: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="queue/posts.json 품질을 로컬 규칙 + (선택) Gemini·Grok 텍스트 크로스체크로 검수합니다."
+        description="queue/posts.json 품질을 로컬 규칙 + (선택) Gemini·Groq·Grok 텍스트 크로스체크로 검수합니다."
     )
     parser.add_argument("--dry-run", action="store_true", help="외부 API 호출 없이 로컬 규칙 검수만 실행하고 로그를 기록")
     parser.add_argument("--queue", default=str(DEFAULT_QUEUE_PATH), help="posts.json 경로 (기본: queue/posts.json)")
@@ -559,17 +579,21 @@ def main() -> int:
             return 1
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
     xai_key = os.environ.get("XAI_API_KEY", "").strip()
     gemini_model = os.environ.get("GEMINI_MODEL", "").strip() or GEMINI_MODEL_DEFAULT
+    groq_model = os.environ.get("GROQ_MODEL", "").strip() or GROQ_MODEL_DEFAULT
     xai_model = os.environ.get("XAI_MODEL", "").strip() or XAI_MODEL_DEFAULT
-    secrets = [gemini_key, xai_key]
+    secrets = [gemini_key, groq_key, xai_key]
 
     # 제공자 상태는 실행 전체에서 공유 (키 없음 / dry-run / 호출 결과)
     providers: dict[str, dict] = {
         "gemini": {"model": gemini_model, "purpose": "텍스트·SEO·팩트 크로스체크 전용 (이미지 생성 미사용)"},
+        "groq": {"model": groq_model, "purpose": "Gemini 백업·제2 텍스트 크로스체크 (Groq 무료 API)"},
         "grok": {"model": xai_model, "purpose": "제2 텍스트 크로스체크 (선택)"},
     }
     gemini_available = bool(gemini_key) and not args.dry_run
+    groq_available = bool(groq_key) and not args.dry_run
     grok_available = bool(xai_key) and not args.dry_run
     if not gemini_key:
         providers["gemini"]["status"] = "skipped"
@@ -577,6 +601,12 @@ def main() -> int:
     elif args.dry_run:
         providers["gemini"]["status"] = "skipped"
         providers["gemini"]["note"] = "--dry-run — 외부 API 호출 생략"
+    if not groq_key:
+        providers["groq"]["status"] = "skipped"
+        providers["groq"]["note"] = "GROQ_API_KEY 미설정 — Groq 백업 크로스체크 생략"
+    elif args.dry_run:
+        providers["groq"]["status"] = "skipped"
+        providers["groq"]["note"] = "--dry-run — 외부 API 호출 생략"
     if not xai_key:
         providers["grok"]["status"] = "skipped"
         providers["grok"]["note"] = "XAI_API_KEY 미설정 — 제2 크로스체크 생략"
@@ -586,9 +616,13 @@ def main() -> int:
 
     results: list[dict] = []
     gemini_statuses: list[str] = []
+    groq_statuses: list[str] = []
     grok_statuses: list[str] = []
     gemini_notes: list[str] = []
+    groq_notes: list[str] = []
     grok_notes: list[str] = []
+    groq_secondary_count = 0
+    groq_backup_count = 0
 
     for post in targets:
         checks = local_checks(post, public_posts)
@@ -606,14 +640,33 @@ def main() -> int:
             "external": {},
         }
 
-        if gemini_available or grok_available:
+        if gemini_available or groq_available or grok_available:
             prompt = build_review_prompt(post, public_posts)
+            gemini_ok = False
             if gemini_available:
                 result = call_gemini(gemini_key, gemini_model, prompt, secrets)
                 entry["external"]["gemini"] = result
                 gemini_statuses.append(result["status"])
                 if result.get("note"):
                     gemini_notes.append(result["note"])
+                if result["status"] == "ok":
+                    gemini_ok = True
+                    for s in result["review"].get("suggestions") or []:
+                        if s and s not in entry["suggestions"]:
+                            entry["suggestions"].append(s)
+            if groq_available:
+                # Gemini가 설정돼 정상 응답하면 제2 크로스체크, 429 일일 한도·오류·미설정이면 자동 백업 크로스체크
+                groq_role = "secondary" if gemini_ok else "backup"
+                result = call_groq(groq_key, groq_model, prompt, secrets)
+                result["role"] = groq_role
+                entry["external"]["groq"] = result
+                groq_statuses.append(result["status"])
+                if groq_role == "secondary":
+                    groq_secondary_count += 1
+                else:
+                    groq_backup_count += 1
+                if result.get("note"):
+                    groq_notes.append(result["note"])
                 if result["status"] == "ok":
                     for s in result["review"].get("suggestions") or []:
                         if s and s not in entry["suggestions"]:
@@ -648,6 +701,14 @@ def main() -> int:
             providers[key]["note"] = f"모든 요청 실패 — {reason}" if reason else "모든 요청 실패 — 자세한 내용은 각 글의 external 항목 참고"
 
     provider_summary("gemini", gemini_statuses, gemini_notes)
+    provider_summary("groq", groq_statuses, groq_notes)
+    if groq_secondary_count or groq_backup_count:
+        role_parts = []
+        if groq_secondary_count:
+            role_parts.append(f"제2 크로스체크 {groq_secondary_count}건")
+        if groq_backup_count:
+            role_parts.append(f"Gemini 대체 백업 {groq_backup_count}건")
+        providers["groq"]["role"] = ", ".join(role_parts)
     provider_summary("grok", grok_statuses, grok_notes)
 
     checked_ids = {r["id"] for r in results}
@@ -676,7 +737,8 @@ def main() -> int:
 
     print(
         f"[AI 크로스체크] {queue_path} → {log_path} "
-        f"(mode={'dry-run' if args.dry_run else 'live'}, gemini={providers['gemini'].get('status')}, grok={providers['grok'].get('status')})"
+        f"(mode={'dry-run' if args.dry_run else 'live'}, gemini={providers['gemini'].get('status')}, "
+        f"groq={providers['groq'].get('status')}, grok={providers['grok'].get('status')})"
     )
     if not results:
         print("  검수할 공개(ready/published) 글이 없습니다.")
@@ -690,11 +752,13 @@ def main() -> int:
         for suggestion in r["suggestions"][:5]:
             print(f"      · 제안: {suggestion}")
         for provider_name, ext in r.get("external", {}).items():
+            role = ext.get("role")
+            role_tag = " [제2]" if role == "secondary" else (" [백업]" if role == "backup" else "")
             if ext.get("status") == "ok":
                 review = ext.get("review") or {}
-                print(f"      · {provider_name} 검수: 외부 점수={review.get('score')} 중복위험={review.get('duplicate_risk') or '-'}")
+                print(f"      · {provider_name}{role_tag} 검수: 외부 점수={review.get('score')} 중복위험={review.get('duplicate_risk') or '-'}")
             elif ext.get("status") == "error":
-                print(f"      · {provider_name} 오류: {ext.get('note')}")
+                print(f"      · {provider_name}{role_tag} 오류: {ext.get('note')}")
     if skipped:
         print(f"  건너뜀(draft 등 비공개): {', '.join(skipped)}")
     return 0

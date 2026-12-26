@@ -15,6 +15,9 @@
     docs/sitemap.xml, docs/robots.txt
 - SEO: canonical, Open Graph, Twitter Card, JSON-LD(Blog + BlogPosting),
   Google Search Console 소유권 확인 메타태그(google-site-verification)를 모든 페이지 <head>에 유지합니다.
+- 방문 통계: GA4_MEASUREMENT_ID 가 채워져 있으면 모든 페이지 <head>에 표준 GA4 gtag.js 스니펫을 출력합니다.
+- 네이버 서치어드바이저: NAVER_SITE_VERIFICATION 이 채워져 있으면 <meta name="naver-site-verification"> 를
+  모든 페이지 <head>에 출력합니다 (빈 값이면 출력하지 않음).
 - 대가성 문구: affiliate_links 에 실제 http(s) 링크가 있을 때만 제휴 수수료 고지를 표시하고,
   비어 있으면 "제휴 링크·광고 미포함 순수 비교·정보 글"로 표시합니다.
 - 출력은 입력만으로 결정됩니다(생성 시각 등을 넣지 않음) → 내용 변화가 없으면 파일도 바뀌지 않습니다.
@@ -46,12 +49,23 @@ SITE_URL = "https://younggye83-cmd.github.io/ai-office-auto"
 # Google Search Console 소유권 확인용 메타태그 값 (HTML 태그 방식).
 # 매일 블로그를 다시 생성해도 모든 페이지 <head>에 유지되도록 빌드 스크립트에서 항상 출력합니다.
 GOOGLE_SITE_VERIFICATION = "gd5mU3GZbGhqGdeD4if7q2jb5bX5pINtUyEcLpRC_MA"
+# 네이버 서치어드바이저 소유권 확인용 메타태그 값 (naver-site-verification).
+# 빈 값이면 태그를 출력하지 않고, 값만 채우면 모든 페이지 <head>에 자동 출력됩니다.
+NAVER_SITE_VERIFICATION = ""
+# Google Analytics 4 측정 ID (공개 HTML <head>에 들어가는 일반 측정 ID — 비밀키 아님).
+# 빈 값이면 gtag.js 스니펫을 출력하지 않습니다.
+GA4_MEASUREMENT_ID = "G-6TJ7RV5HME"
+# 브랜드 아이콘 (docs/images/ 에 저장된 192px 원본 → 32px 파비콘도 같이 사용)
+BRAND_ICON_PATH = "images/brand-icon.png"
+FAVICON_PATH = "images/favicon-32.png"
 AI_IMAGE_NOTE = "※ 이해를 돕기 위한 AI 생성 연출 이미지"
 PUBLIC_STATUSES = ("published", "ready")
 STATUS_LABELS = {"published": "발행됨", "ready": "공개 예정"}
 PRIVACY_EFFECTIVE_DATE = "2026-12-26"
 CONTACT_URL = "https://github.com/younggye83-cmd/ai-office-auto/issues"
 ADS_POLICY_URL = "https://policies.google.com/technologies/ads"
+GOOGLE_PRIVACY_URL = "https://policies.google.com/privacy"
+GA_OPT_OUT_URL = "https://tools.google.com/dlpage/gaoptout"
 ADS_SETTINGS_URL = "https://adssettings.google.com"
 GITHUB_PRIVACY_URL = "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
 
@@ -99,7 +113,8 @@ a { color: var(--accent); }
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 .site-header { padding: 26px 0 10px; }
-.site-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.site-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.brand-icon { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; display: block; background: var(--notice); }
 .site-title { margin: 0; font-size: 1.38rem; line-height: 1.3; letter-spacing: -0.01em; font-weight: 800; }
 .site-title a { color: var(--text); text-decoration: none; }
 .tagline { margin: 0; color: var(--muted); font-size: 0.9rem; }
@@ -640,6 +655,26 @@ def render_json_ld_script(json_ld: dict) -> str:
     return '<script type="application/ld+json">\n' + ld_json + "\n</script>"
 
 
+def render_ga4_snippet(measurement_id: str | None = None) -> str:
+    """GA4 표준 gtag.js 스니펫. 측정 ID 형식(G-XXXXXXXXXX)이 아니면 빈 문자열."""
+    ga_id = str(GA4_MEASUREMENT_ID if measurement_id is None else measurement_id).strip()
+    if not re.fullmatch(r"G-[A-Za-z0-9]{4,20}", ga_id):
+        return ""
+    ga_js = f"https://www.googletagmanager.com/gtag/js?id={ga_id}"
+    return "\n".join(
+        [
+            '<!-- Google tag (gtag.js) — Google Analytics 4 방문 통계 -->',
+            f'<script async src="{ga_js}"></script>',
+            "<script>",
+            "  window.dataLayer = window.dataLayer || [];",
+            "  function gtag(){dataLayer.push(arguments);}",
+            "  gtag('js', new Date());",
+            f"  gtag('config', '{ga_id}');",
+            "</script>",
+        ]
+    )
+
+
 def build_head_meta(
     *,
     title_tag: str,
@@ -656,6 +691,10 @@ def build_head_meta(
         f"<title>{html.escape(title_tag)}</title>",
         f'<meta name="description" content="{seo_escape(description)}">',
         f'<meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">',
+    ]
+    if NAVER_SITE_VERIFICATION.strip():
+        lines.append(f'<meta name="naver-site-verification" content="{seo_escape(NAVER_SITE_VERIFICATION.strip())}">')
+    lines += [
         f'<link rel="canonical" href="{seo_escape(canonical)}">',
         f'<meta property="og:type" content="{seo_escape(og_type)}">',
         f'<meta property="og:site_name" content="{seo_escape(site_name)}">',
@@ -675,6 +714,9 @@ def build_head_meta(
     ]
     if og_image:
         lines.append(f'<meta name="twitter:image" content="{seo_escape(og_image)}">')
+    ga4_snippet = render_ga4_snippet()
+    if ga4_snippet:
+        lines.append(ga4_snippet)
     lines.append(render_json_ld_script(json_ld))
     return "\n".join(lines)
 
@@ -748,12 +790,15 @@ def render_document(
             '<meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width, initial-scale=1">',
             head_meta,
+            f'<link rel="icon" type="image/png" href="{nav_prefix}{FAVICON_PATH}">',
+            f'<link rel="apple-touch-icon" href="{nav_prefix}{BRAND_ICON_PATH}">',
             f'<link rel="stylesheet" href="{css_href}">',
             "</head>",
             "<body>",
             '<header class="site-header">',
             '  <div class="wrap">',
             '    <div class="site-brand">',
+            f'      <img class="brand-icon" src="{nav_prefix}{BRAND_ICON_PATH}" alt="" width="28" height="28">',
             f'      <{brand_tag} class="site-title"><a href="{nav_prefix}index.html">{html.escape(site_title)}</a></{brand_tag}>',
             f'      <p class="tagline">{html.escape(tagline)}</p>' if tagline else "",
             "    </div>",
@@ -1101,9 +1146,11 @@ def render_privacy_body() -> str:
             "    <li>사이트는 GitHub Pages로 호스팅됩니다. GitHub는 사이트 접속 시 IP 주소, 브라우저·기기 정보, 요청 일시, 방문한 페이지 등의 접속 로그를 서비스 제공·보안 목적으로 수집·처리할 수 있습니다.</li>",
             "    <li>이 로그는 운영자가 직접 열람하거나 별도로 저장하지 않으며, GitHub의 개인정보처리방침(<a href=\"" + GITHUB_PRIVACY_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub General Privacy Statement</a>)이 적용됩니다.</li>",
             "  </ul>",
-            "  <h2>3. 쿠키 · 광고 (향후 Google AdSense 도입 가능성)</h2>",
+            "  <h2>3. 쿠키 · 방문 통계 · 광고 (향후 Google AdSense 도입 가능성)</h2>",
             "  <ul>",
-            "    <li>현재 사이트는 자체 쿠키나 추적 스크립트를 사용하지 않습니다.</li>",
+            "    <li>사이트는 어떤 글이 많이 읽히는지 확인하기 위해 <strong>Google Analytics 4(GA4)</strong> 방문 통계를 수집합니다. GA4는 쿠키를 사용해 방문 페이지·유입 경로·기기·브라우저 정보 등 비식별 통계를 수집하며, 이름·전화번호·이메일처럼 개인을 직접 식별하는 정보는 수집하지 않습니다. Google의 데이터 처리 방식은 <a href=\"" + GOOGLE_PRIVACY_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Google 개인정보처리방침</a>을 따릅니다.</li>",
+            "    <li>이용자는 브라우저 설정에서 쿠키를 차단·삭제해 통계 수집을 거부할 수 있고, <a href=\"" + GA_OPT_OUT_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Google Analytics 차단 브라우저 부가기능</a>을 설치해 거부할 수도 있습니다.</li>",
+            "    <li>사이트 자체는 위 방문 통계 도구 외에 자체 쿠키나 추적 스크립트를 사용하지 않습니다.</li>",
             "    <li>향후 <strong>Google AdSense 등 제3자 광고</strong>를 도입할 수 있습니다. 이 경우 Google을 포함한 제3자 광고 사업자는 쿠키를 사용하여 이용자의 이전 방문 기록에 기반한 맞춤 광고를 게재할 수 있습니다.</li>",
             "    <li>이용자는 <a href=\"" + ADS_SETTINGS_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있으며, Google의 광고 쿠키 사용 방식은 <a href=\"" + ADS_POLICY_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Google 광고 정책 안내</a>에서 확인할 수 있습니다.</li>",
             "    <li>광고가 도입되면 이 방침을 갱신하여 시행일과 함께 게시합니다.</li>",
@@ -1293,7 +1340,7 @@ def build(queue_path: Path, out_dir: Path, base_url: str = SITE_URL) -> dict:
             "privacy.html",
             "개인정보처리방침",
             "개인정보처리방침",
-            "회원 가입·직접 개인정보 수집 없음, GitHub Pages 접속 로그, 향후 Google AdSense·제3자 쿠키 광고, 외부 링크에 대한 안내입니다.",
+            "회원 가입·직접 개인정보 수집 없음, GitHub Pages 접속 로그, Google Analytics 4 방문 통계(쿠키·비식별), 향후 Google AdSense·제3자 쿠키 광고, 외부 링크에 대한 안내입니다.",
             render_privacy_body(),
             "privacy",
         ),
