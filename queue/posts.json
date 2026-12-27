@@ -365,7 +365,7 @@
       "topic": "겨울 니트·코트 보풀제거기 비교 — 다이소 2,000원·5,000원 vs 필립스·샤오미·한경희 (건전지식 vs USB-C 충전식)",
       "title": "겨울 니트·코트 보풀제거기 비교, 다이소 2천원~5천원 vs 필립스·샤오미·한경희",
       "meta_description": "겨울 니트·코트 보풀제거기 5종을 2026년 12월 공개 가격으로 비교했습니다. 다이소 2,000~5,000원, 필립스, 샤오미, 한경희 스펙과 건전지 교체 손익까지 정리.",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2026-12-27-02-lint-remover-hero.png",
@@ -485,7 +485,12 @@
         "코트보풀제거",
         "한경희보풀제거기",
         "살림노트"
-      ]
+      ],
+      "published_at": "2026-12-27T18:46:00+09:00",
+      "ig_post_id": "Dhco3Q2o2tJ",
+      "ig_url": "https://www.instagram.com/salrimnote7/p/Dhco3Q2o2tJ/",
+      "threads_post_id": "DhcpLFRn09v",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/DhcpLFRn09v"
     }
   ]
 }
