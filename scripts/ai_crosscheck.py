@@ -264,7 +264,10 @@ def local_checks(post: dict, all_public: list[dict]) -> list[dict]:
     placeholders = len(raw_links) - len(valid_links)
     disclosure_text = str(post.get("disclosure") or "").strip()
     if valid_links:
-        has_commission = ("제휴" in disclosure_text and ("수수료" in disclosure_text or "대가" in disclosure_text))
+        has_commission = (
+            ("수수료" in disclosure_text or "대가" in disclosure_text)
+            and any(k in disclosure_text for k in ("제휴", "쿠팡 파트너스", "오늘의집"))
+        )
         if has_commission:
             checks.append(
                 make_check("disclosure_match", True, f"제휴 링크 {len(valid_links)}개 + 대가성 문구 있음")
