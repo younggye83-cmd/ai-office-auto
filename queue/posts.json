@@ -642,7 +642,7 @@
       "topic": "겨울 실내 빨래 건조 비교 — 접이식 빨래건조대 vs 서큘레이터 vs 소형 제습기 (전기요금·결로까지)",
       "title": "겨울 실내 빨래 건조, 건조대 vs 서큘레이터 vs 제습기 전기요금 비교",
       "meta_description": "겨울 실내 빨래 건조를 코멧 건조대(0원)·홈플래닛 서큘레이터(45W·월 695원)·제습기 12L(180W·월 2,781원)·위닉스 12L(315W·월 4,867원)로 비교했습니다. 5℃ 이하 자동제상 주의점과 결로 막는 순서까지.",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2026-12-28-02-laundry-hero.png",
@@ -752,7 +752,12 @@
         "서큘레이터",
         "실내건조",
         "살림노트"
-      ]
+      ],
+      "published_at": "2026-12-28T18:38:00+09:00",
+      "ig_post_id": "DhfMSxfo8Bd",
+      "ig_url": "https://www.instagram.com/salrimnote7/p/DhfMSxfo8Bd/",
+      "threads_post_id": "DhfMyQGISsb",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/DhfMyQGISsb"
     }
   ]
 }
