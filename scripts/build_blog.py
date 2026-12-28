@@ -77,10 +77,10 @@ LINKS_DESCRIPTION = (
     "살림노트7의 생활·살림·가전 비교 글 바로가기 모음입니다. "
     "글마다 제휴 상품 바로가기 버튼과 전체 비교표(블로그 글) 링크를 한 화면에 모았습니다."
 )
-# 공정위(공정거래위원회) 추천·보증 심사지침에 맞춘 대가성 문구 — 링크 허브 상단·하단에 표시
+# 공정위(공정거래위원회) 추천·보증 심사지침에 맞춘 대가성 문구 — 링크 허브 상단·하단에 2줄로 표시
 LINKS_DISCLOSURE = (
-    "이 페이지의 일부 링크는 쿠팡 파트너스·오늘의집 큐레이터 활동의 일환으로, "
-    "구매 시 일정액의 수수료를 제공받습니다."
+    "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.\n"
+    "이 포스팅은 오늘의집 큐레이터 활동의 일환으로, 구매 시 이에 따른 일정액의 수수료를 제공받습니다."
 )
 INSTAGRAM_URL = "https://www.instagram.com/salrimnote7/"
 THREADS_URL = "https://www.threads.com/@salrimnote7"
@@ -1358,6 +1358,12 @@ def render_links_card(post: dict) -> str:
     return "\n".join(parts)
 
 
+def render_links_disclosure() -> str:
+    """links.html 상단·하단 대가성 고지 — 지정 문구 2줄을 원문 그대로 줄바꿈해 출력한다."""
+    lines = [html.escape(line) for line in LINKS_DISCLOSURE.split("\n")]
+    return '<p class="links-disclosure">' + "<br>\n".join(lines) + "</p>"
+
+
 def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
     cards = "\n".join(render_links_card(post) for post in links_sorted_posts(visible))
     if not cards:
@@ -1374,7 +1380,7 @@ def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
             f'  <h1 class="links-name">{html.escape(LINKS_PROFILE_NAME)}</h1>',
             f'  <p class="links-sub">{html.escape(LINKS_PROFILE_SUB)}</p>',
             "</header>",
-            f'<p class="links-disclosure">{html.escape(LINKS_DISCLOSURE)}</p>',
+            render_links_disclosure(),
             '<section class="links-list" aria-label="글별 바로가기">',
             cards,
             "</section>",
@@ -1385,7 +1391,7 @@ def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
             f'    <a href="{html.escape(THREADS_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Threads @salrimnote7</a>',
             "  </div>",
             "</nav>",
-            f'<p class="links-disclosure">{html.escape(LINKS_DISCLOSURE)}</p>',
+            render_links_disclosure(),
             '<p class="links-legal">가격·재고·평점은 확인 시점에 따라 달라질 수 있습니다. 사진은 AI 생성 연출 이미지이며 실제 판매 제품 사진이 아닙니다. 편집 기준은 <a href="about.html">소개</a>에서 확인하세요.</p>',
         ]
     )
