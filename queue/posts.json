@@ -500,7 +500,7 @@
       "topic": "한파철 수도·계량기 동파 방지 비교 — 배관 보온 커버 vs 계량기 보온 커버 vs 자동센서형 동파방지 열선",
       "title": "한파 수도·계량기 동파 방지, 보온커버 vs 마감세트 vs 자동센서 열선 비교",
       "meta_description": "한파철 수도관·계량기 동파 방지를 보온커버 6~7천원대, 마감세트 1.4만원대, 계량기 커버 1.2만원대, 자동센서 열선 1.3만원대 4가지로 비교했습니다. 설치 전 안전 주의점과 0원 기본 수칙까지.",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2026-12-28-01-pipe-freeze-hero.png",
@@ -612,7 +612,12 @@
         "배관보온커버",
         "한파대비",
         "살림노트"
-      ]
+      ],
+      "published_at": "2026-12-28T09:47:00+09:00",
+      "ig_post_id": "DheP3DsmLW1",
+      "ig_url": "https://www.instagram.com/salrimnote7/p/DheP3DsmLW1/",
+      "threads_post_id": "DheQdS_n9yr",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/DheQdS_n9yr"
     }
   ]
 }
