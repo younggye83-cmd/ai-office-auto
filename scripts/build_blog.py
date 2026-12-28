@@ -11,7 +11,9 @@
     docs/about.html            소개 & 편집 기준
     docs/privacy.html          개인정보처리방침
     docs/contact.html          문의 안내 (GitHub Issues 공개 채널)
+    docs/links.html            링크트리형 모바일 버튼 허브 (인스타·Threads 프로필 링크용)
     docs/assets/style.css      공통 CSS
+    docs/assets/links.css      links.html 전용 CSS
     docs/sitemap.xml, docs/robots.txt
 - SEO: canonical, Open Graph, Twitter Card, JSON-LD(Blog + BlogPosting),
   Google Search Console 소유권 확인 메타태그(google-site-verification)를 모든 페이지 <head>에 유지합니다.
@@ -68,6 +70,21 @@ GOOGLE_PRIVACY_URL = "https://policies.google.com/privacy"
 GA_OPT_OUT_URL = "https://tools.google.com/dlpage/gaoptout"
 ADS_SETTINGS_URL = "https://adssettings.google.com"
 GITHUB_PRIVACY_URL = "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
+# ── 링크트리형 모바일 허브(links.html) 설정 ──────────────────────────────
+LINKS_PROFILE_NAME = "살림노트7"
+LINKS_PROFILE_SUB = "생활·살림·가전 실사용 기준 비교 · 계절 실용템"
+LINKS_DESCRIPTION = (
+    "살림노트7의 생활·살림·가전 비교 글 바로가기 모음입니다. "
+    "글마다 제휴 상품 바로가기 버튼과 전체 비교표(블로그 글) 링크를 한 화면에 모았습니다."
+)
+# 공정위(공정거래위원회) 추천·보증 심사지침에 맞춘 대가성 문구 — 링크 허브 상단·하단에 표시
+LINKS_DISCLOSURE = (
+    "이 페이지의 일부 링크는 쿠팡 파트너스·오늘의집 큐레이터 활동의 일환으로, "
+    "구매 시 일정액의 수수료를 제공받습니다."
+)
+INSTAGRAM_URL = "https://www.instagram.com/salrimnote7/"
+THREADS_URL = "https://www.threads.com/@salrimnote7"
+SNS_PROFILE_URL = INSTAGRAM_URL
 
 CSS = """
 :root {
@@ -721,6 +738,72 @@ def build_head_meta(
     return "\n".join(lines)
 
 
+LINKS_CSS = """
+/* links.html 전용 — 모바일 우선 링크 허브 (바깥 style.css 변수·폰트를 그대로 사용) */
+.links-main { max-width: 520px; margin: 0 auto; padding: 26px 16px 40px; }
+.links-profile { text-align: center; margin: 0 0 16px; }
+.links-avatar {
+  width: 84px; height: 84px; border-radius: 50%; object-fit: cover;
+  display: block; margin: 0 auto 12px; background: var(--notice);
+}
+.links-name { margin: 0; font-size: 1.42rem; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
+.links-sub { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+.links-disclosure {
+  margin: 0 0 18px; padding: 10px 12px; border-radius: 10px;
+  background: var(--notice); color: var(--muted);
+  font-size: 0.78rem; line-height: 1.55; text-align: left;
+}
+.links-list { display: grid; gap: 14px; }
+.link-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 14px 12px;
+}
+.link-card-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: 0.76rem; color: var(--muted);
+}
+.link-badge {
+  display: inline-block; padding: 1px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+  font-weight: 700; font-size: 0.74rem;
+}
+.link-card-title { margin: 8px 0 10px; font-size: 1rem; line-height: 1.45; letter-spacing: -0.01em; }
+.link-btn {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-height: 56px; padding: 13px 16px; border-radius: 12px;
+  background: var(--accent); color: #ffffff; text-align: center;
+  font-weight: 700; font-size: 0.98rem; line-height: 1.4; text-decoration: none;
+}
+.link-btn + .link-btn { margin-top: 8px; }
+.link-btn-name { display: block; }
+.link-btn-sub { display: block; font-weight: 500; font-size: 0.8rem; opacity: 0.92; }
+.link-btn:hover { filter: brightness(1.06); }
+.link-sub {
+  display: block; margin-top: 8px; padding: 9px 8px;
+  text-align: center; font-size: 0.86rem; font-weight: 700;
+  color: var(--muted); text-decoration: none; border-radius: 10px;
+}
+.link-sub:hover { color: var(--accent); background: var(--notice); }
+.links-footer { margin: 22px 0 0; display: grid; gap: 10px; }
+.links-social { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.links-social a {
+  display: block; padding: 12px 8px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card);
+  color: var(--text); text-decoration: none;
+  text-align: center; font-weight: 700; font-size: 0.86rem; line-height: 1.4;
+}
+.links-social a:hover { color: var(--accent); border-color: var(--accent); }
+.links-legal {
+  margin: 22px 0 0; color: var(--muted);
+  font-size: 0.74rem; line-height: 1.6; text-align: center;
+}
+.links-legal a { color: var(--muted); }
+@media (max-width: 360px) {
+  .links-social { grid-template-columns: 1fr; }
+}
+""".strip()
+
+
 def render_nav(prefix: str, current: str) -> str:
     items = [
         ("home", f"{prefix}index.html", "홈"),
@@ -1198,6 +1281,183 @@ def render_contact_body() -> str:
     )
 
 
+def split_affiliate_label(label: str) -> tuple[str, str]:
+    """제휴 링크 라벨을 (상품명, 보조설명)으로 나눈다. 예: '상품명 — 쿠팡에서 보기 (가격)'"""
+    text = str(label or "").strip()
+    for sep in (" — ", " – ", " - "):
+        if sep in text:
+            head, _, tail = text.partition(sep)
+            if head.strip():
+                return head.strip(), tail.strip()
+    return text, ""
+
+
+def links_sorted_posts(visible: list[dict]) -> list[dict]:
+    """링크 허브 순서: 회차(day) 큰 것부터, 같으면 날짜 최신순."""
+
+    def sort_key(post: dict) -> tuple[int, str]:
+        try:
+            day = int(post.get("day") or 0)
+        except (TypeError, ValueError):
+            day = 0
+        return (day, post_date_iso(post))
+
+    return sorted(visible, key=sort_key, reverse=True)
+
+
+def render_links_card(post: dict) -> str:
+    """글 한 편 = 카드 한 장. 제휴 링크가 있으면 상품 바로가기 버튼 + 비교표 링크."""
+    post_id = safe_anchor(post.get("id") or "")
+    title = post_title(post)
+    date_value = post_display_date(post)
+    category = str(post.get("category") or "").strip()
+    try:
+        day = int(post.get("day") or 0)
+    except (TypeError, ValueError):
+        day = 0
+
+    meta_bits = []
+    if day:
+        meta_bits.append(f'<span class="link-badge">{day}일차</span>')
+    if date_value:
+        meta_bits.append(
+            f'<time datetime="{html.escape(date_value, quote=True)}">{format_date(date_value)}</time>'
+        )
+    if category:
+        meta_bits.append(f"<span>{html.escape(category)}</span>")
+
+    links = valid_affiliate_links(post)
+    parts = [
+        '<article class="link-card">',
+        f'  <div class="link-card-meta">{"".join(meta_bits)}</div>',
+        f'  <h2 class="link-card-title">{html.escape(title)}</h2>',
+    ]
+    if links:
+        for link in links:
+            name, sub = split_affiliate_label(link["label"])
+            sub_html = f'<span class="link-btn-sub">{html.escape(sub)}</span>' if sub else ""
+            parts.append(
+                f'  <a class="link-btn" href="{html.escape(link["url"], quote=True)}" '
+                f'target="_blank" rel="sponsored noopener noreferrer">'
+                f'<span class="link-btn-name">{html.escape(name)}</span>{sub_html}</a>'
+            )
+        parts.append(
+            f'  <a class="link-sub" href="posts/{post_id}.html">비교표 보기 (글 전문)</a>'
+        )
+    else:
+        parts.append(
+            f'  <a class="link-btn" href="posts/{post_id}.html" '
+            f'aria-label="{html.escape(title)} 전체 비교표 보기">'
+            '<span class="link-btn-name">전체 비교표 보기</span></a>'
+        )
+    parts.append("</article>")
+    return "\n".join(parts)
+
+
+def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
+    cards = "\n".join(render_links_card(post) for post in links_sorted_posts(visible))
+    if not cards:
+        cards = (
+            '<article class="link-card">\n'
+            '  <h2 class="link-card-title">아직 공개된 글이 없어요</h2>\n'
+            '  <a class="link-btn" href="index.html"><span class="link-btn-name">블로그 홈으로</span></a>\n'
+            "</article>"
+        )
+    return "\n".join(
+        [
+            '<header class="links-profile">',
+            f'  <img class="links-avatar" src="{brand_icon}" alt="" width="84" height="84">',
+            f'  <h1 class="links-name">{html.escape(LINKS_PROFILE_NAME)}</h1>',
+            f'  <p class="links-sub">{html.escape(LINKS_PROFILE_SUB)}</p>',
+            "</header>",
+            f'<p class="links-disclosure">{html.escape(LINKS_DISCLOSURE)}</p>',
+            '<section class="links-list" aria-label="글별 바로가기">',
+            cards,
+            "</section>",
+            '<nav class="links-footer" aria-label="채널 바로가기">',
+            '  <a class="link-btn" href="index.html"><span class="link-btn-name">전체 블로그 글 보기</span></a>',
+            '  <div class="links-social">',
+            f'    <a href="{html.escape(INSTAGRAM_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Instagram @salrimnote7</a>',
+            f'    <a href="{html.escape(THREADS_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Threads @salrimnote7</a>',
+            "  </div>",
+            "</nav>",
+            f'<p class="links-disclosure">{html.escape(LINKS_DISCLOSURE)}</p>',
+            '<p class="links-legal">가격·재고·평점은 확인 시점에 따라 달라질 수 있습니다. 사진은 AI 생성 연출 이미지이며 실제 판매 제품 사진이 아닙니다. 편집 기준은 <a href="about.html">소개</a>에서 확인하세요.</p>',
+        ]
+    )
+
+
+def build_links_json_ld(visible: list[dict], site_title: str, base_url: str) -> dict:
+    base = base_url.rstrip("/")
+    url = f"{base}/links.html"
+    items = []
+    for index, post in enumerate(links_sorted_posts(visible), start=1):
+        post_id = safe_anchor(post.get("id") or "")
+        items.append(
+            {
+                "@type": "ListItem",
+                "position": index,
+                "name": post_title(post),
+                "url": f"{base}/posts/{post_id}.html",
+            }
+        )
+    return {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "@id": url,
+        "url": url,
+        "name": f"{LINKS_PROFILE_NAME} 비교 글 링크 모음",
+        "description": LINKS_DESCRIPTION,
+        "inLanguage": "ko",
+        "isPartOf": {"@type": "WebSite", "name": site_title, "url": f"{base}/"},
+        "mainEntity": {"@type": "ItemList", "itemListElement": items},
+    }
+
+
+def render_links_page(
+    visible: list[dict],
+    *,
+    site_title: str,
+    base_url: str,
+    og_image: str,
+) -> str:
+    """docs/links.html — 인스타·Threads 프로필 링크로 쓰는 모바일 버튼 허브."""
+    base = base_url.rstrip("/")
+    head_meta = build_head_meta(
+        title_tag=f"{LINKS_PROFILE_NAME} 비교 글 링크 | {site_title}",
+        description=LINKS_DESCRIPTION,
+        canonical=f"{base}/links.html",
+        og_type="website",
+        og_title=f"{LINKS_PROFILE_NAME} 비교 글 링크 모음",
+        og_description=LINKS_DESCRIPTION,
+        og_image=og_image,
+        json_ld=build_links_json_ld(visible, site_title, base),
+        site_name=site_title,
+    )
+    return "\n".join(
+        [
+            "<!DOCTYPE html>",
+            '<html lang="ko">',
+            "<head>",
+            '<meta charset="utf-8">',
+            '<meta name="viewport" content="width=device-width, initial-scale=1">',
+            head_meta,
+            f'<link rel="icon" type="image/png" href="{FAVICON_PATH}">',
+            f'<link rel="apple-touch-icon" href="{BRAND_ICON_PATH}">',
+            '<link rel="stylesheet" href="assets/style.css">',
+            '<link rel="stylesheet" href="assets/links.css">',
+            "</head>",
+            "<body>",
+            '<main class="links-main">',
+            render_links_body(visible, brand_icon=BRAND_ICON_PATH),
+            "</main>",
+            "</body>",
+            "</html>",
+            "",
+        ]
+    )
+
+
 def render_static_page_json_ld(page_title: str, description: str, url: str, site_title: str, home_url: str) -> dict:
     return {
         "@context": "https://schema.org",
@@ -1382,11 +1642,17 @@ def build(queue_path: Path, out_dir: Path, base_url: str = SITE_URL) -> dict:
     if not nojekyll.exists():
         nojekyll.write_text("", encoding="utf-8")
 
+    # ── 링크트리형 모바일 버튼 허브 (links.html) ────────────────────────
+    (assets_dir / "links.css").write_text(LINKS_CSS + "\n", encoding="utf-8")
+    links_page = render_links_page(visible, site_title=title, base_url=base, og_image=og_image)
+    (out_dir / "links.html").write_text(links_page, encoding="utf-8")
+
     # ── robots.txt / sitemap.xml ─────────────────────────────────────────
     (out_dir / "robots.txt").write_text(render_robots(base), encoding="utf-8")
 
     sitemap_entries: list[dict] = [
-        {"loc": home_url, "lastmod": site_lastmod, "changefreq": "daily", "priority": "1.0"}
+        {"loc": home_url, "lastmod": site_lastmod, "changefreq": "daily", "priority": "1.0"},
+        {"loc": f"{base}/links.html", "lastmod": site_lastmod, "changefreq": "daily", "priority": "0.9"},
     ]
     for post in visible:
         post_id = safe_anchor(post.get("id") or "")
@@ -1428,7 +1694,7 @@ def main() -> int:
     stats = build(Path(args.queue), out_dir)
     print(f"[SEO] 사이트맵·robots·JSON-LD·canonical/OG 포함 ({SITE_URL}) 생성")
     print(
-        f"[완료] {out_dir} 생성: 홈 + 개별 글 {stats['visible']}개 + 소개/개인정보처리방침/문의 "
+        f"[완료] {out_dir} 생성: 홈 + 개별 글 {stats['visible']}개 + 소개/개인정보처리방침/문의 + 링크 허브(links.html) "
         f"(발행됨 {stats['published']}개, 공개 예정 {stats['ready']}개, 숨김(draft 등) {stats['hidden']}개)"
     )
     if stats["removed_stale"]:
