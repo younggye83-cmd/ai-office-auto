@@ -126,11 +126,14 @@ main { padding: 18px 0 10px; }
 .links li { margin: 4px 0; }
 .links a { font-weight: 600; }
 .disclosure {
-  margin: 18px 0 0; padding: 10px 12px; border-radius: 8px;
+  margin: 0 0 18px; padding: 10px 12px; border-radius: 8px;
   background: var(--notice); color: var(--muted);
   font-size: 0.82rem; line-height: 1.55;
 }
-.disclosure.affiliate-disclosure { border-left: 3px solid var(--accent); }
+.disclosure.affiliate-disclosure {
+  border: 1px solid var(--accent); border-left: 4px solid var(--accent);
+  background: var(--accent-soft); color: var(--text); font-weight: 600;
+}
 .related { margin-top: 26px; }
 .related h2 { margin: 0 0 10px; font-size: 1.08rem; }
 .related-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }

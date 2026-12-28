@@ -215,11 +215,14 @@ main { padding: 18px 0 10px; }
 .links li { margin: 4px 0; }
 .links a { font-weight: 600; }
 .disclosure {
-  margin: 18px 0 0; padding: 10px 12px; border-radius: 8px;
+  margin: 0 0 18px; padding: 10px 12px; border-radius: 8px;
   background: var(--notice); color: var(--muted);
   font-size: 0.82rem; line-height: 1.55;
 }
-.disclosure.affiliate-disclosure { border-left: 3px solid var(--accent); }
+.disclosure.affiliate-disclosure {
+  border: 1px solid var(--accent); border-left: 4px solid var(--accent);
+  background: var(--accent-soft); color: var(--text); font-weight: 600;
+}
 .related { margin-top: 26px; }
 .related h2 { margin: 0 0 10px; font-size: 1.08rem; }
 .related-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -1143,6 +1146,8 @@ def render_post_page(
         '<article class="article">',
         f'  <div class="article-meta">{"".join(meta_parts)}</div>',
         f'  <h1 class="article-title">{html.escape(title)}</h1>',
+        # 대가성 고지는 제목·메타 바로 아래(본문·히어로 이미지보다 위)에 1회만 표시한다.
+        f'  {disclosure_html}',
     ]
     if hero_html:
         article_sections.append(hero_html)
@@ -1151,7 +1156,6 @@ def render_post_page(
         article_sections.append(gallery_html)
     if links_html:
         article_sections.append(links_html)
-    article_sections.append(disclosure_html)
     article_sections.append("</article>")
     if related_html:
         article_sections.append(related_html)
