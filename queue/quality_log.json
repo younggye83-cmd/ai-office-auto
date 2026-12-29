@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "source": "queue/posts.json",
-  "source_updated_at": "2026-12-28",
+  "source_updated_at": "2026-12-29",
   "mode": "live",
   "summary": {
-    "posts_checked": 7,
-    "average_score": 99.3,
+    "posts_checked": 8,
+    "average_score": 99.4,
     "min_score": 95,
     "grades": {
-      "A": 7
+      "A": 8
     },
     "skipped_ids": []
   },
@@ -17,14 +17,14 @@
       "model": "gemini-3.8-flash",
       "purpose": "텍스트·SEO·팩트 크로스체크 전용 (이미지 생성 미사용)",
       "status": "partial",
-      "note": "성공 3 / 오류 4 (2026-12-28 6일차 1건은 무료 일일 한도 소진 HTTP 429, 7일차 1건은 모델 과부하 HTTP 503 — Groq 백업으로 대체)"
+      "note": "성공 3 / 오류 5 (2026-12-28 6일차 무료 일일 한도 HTTP 429, 7일차·8일차 모델 과부하 HTTP 503 — Groq 백업으로 대체)"
     },
     "groq": {
       "model": "openai/gpt-oss-120b",
       "purpose": "Gemini 백업·제2 텍스트 크로스체크 (Groq 무료 API)",
       "status": "ok",
-      "note": "7개 글 검수 완료",
-      "role": "제2 크로스체크 3건, Gemini 대체 백업 4건"
+      "note": "8개 글 검수 완료",
+      "role": "제2 크로스체크 3건, Gemini 대체 백업 5건"
     },
     "openrouter": {
       "model": "openrouter/free",
@@ -848,6 +848,117 @@
               "메타 설명을 150자 이내로 정리하고, 핵심 키워드(겨울, 실내 빨래, 전기요금) 포함",
               "AI 생성 이미지임을 명시한 대체 텍스트에 ‘AI 생성 이미지’ 표기를 유지하되, 실제 제품 사진이 아님을 강조",
               "가격·전기요금 계산 기준일(2026‑11~12월)과 전력요금 단가를 메타데이터에 별도 표기해 투명성 강화"
+            ]
+          },
+          "role": "backup"
+        }
+      }
+    },
+    {
+      "id": "2026-12-29-01",
+      "title": "겨울 거실 러그, 단모 워셔블 vs 극세사 장모 — 로봇청소기·세탁 기준",
+      "status": "ready",
+      "score": 100,
+      "grade": "A",
+      "passed": true,
+      "failed_checks": [],
+      "checks": [
+        {
+          "name": "title_length",
+          "ok": true,
+          "severity": "ok",
+          "detail": "제목 40자 (권장 15~48자)",
+          "suggestion": ""
+        },
+        {
+          "name": "meta_description",
+          "ok": true,
+          "severity": "ok",
+          "detail": "메타 설명 146자",
+          "suggestion": ""
+        },
+        {
+          "name": "body_length",
+          "ok": true,
+          "severity": "ok",
+          "detail": "본문 5414자",
+          "suggestion": ""
+        },
+        {
+          "name": "topic_duplicate",
+          "ok": true,
+          "severity": "ok",
+          "detail": "다른 글과 주제 유사도 최대 0.35",
+          "suggestion": ""
+        },
+        {
+          "name": "image_alt",
+          "ok": true,
+          "severity": "ok",
+          "detail": "이미지 2장 모두 alt 있음",
+          "suggestion": ""
+        },
+        {
+          "name": "image_ai_disclosure",
+          "ok": true,
+          "severity": "ok",
+          "detail": "이미지 2장 모두 캡션에 'AI 생성' 고지",
+          "suggestion": ""
+        },
+        {
+          "name": "disclosure_match",
+          "ok": true,
+          "severity": "ok",
+          "detail": "제휴 링크 1개 + 대가성 문구 있음",
+          "suggestion": ""
+        },
+        {
+          "name": "threads_text",
+          "ok": true,
+          "severity": "ok",
+          "detail": "threads_text 396자",
+          "suggestion": ""
+        },
+        {
+          "name": "price_basis",
+          "ok": true,
+          "severity": "ok",
+          "detail": "상품 4개 모두 가격 확인 기준일 명시",
+          "suggestion": ""
+        }
+      ],
+      "suggestions": [
+        "메타 설명을 150자 이내로 줄이고, 가격 기준일을 명시해 검색엔진 친화적으로 수정",
+        "제목에 ‘가격·리뷰·세탁·바닥난방’ 키워드를 포함해 클릭률 향상",
+        "주관적 표현(예: ‘값어치 충분’)을 사실 기반 문장으로 바꾸거나 삭제",
+        "AI 생성 이미지임을 본문 초반에 명시해 투명성 강화",
+        "가격·리뷰·세탁 자료가 ‘오늘의집 2026‑12‑29 기준’임을 다시 한 번 강조"
+      ],
+      "external": {
+        "gemini": {
+          "status": "error",
+          "model": "gemini-3.8-flash",
+          "note": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        },
+        "groq": {
+          "status": "ok",
+          "model": "openai/gpt-oss-120b",
+          "review": {
+            "score": 85,
+            "seo_title": "겨울 거실 러그 비교: 단모 워셔블 vs 극세사 장모 – 로봇청소기·세탁·바닥난방·가격 (2026)",
+            "meta_description": "2026년 12월 기준, 미조데코·한영카페트·포인스 등 4종 러그를 로봇청소기 호환성·세탁·바닥난방·가격으로 비교합니다. 가격은 오늘의집 기준이며 변동될 수 있습니다.",
+            "exaggeration_risks": [
+              "‘러그 값이 난방비로 회수된다’는 계산을 제시하지 않아 오해 가능성",
+              "‘발바닥이 덜 시리는 것만으로도 값어치 충분’이라는 주관적 표현"
+            ],
+            "duplicate_risk": "low",
+            "duplicate_note": "다른 포스트와 주제·키워드가 겹치지 않으며, 겨울 러그 비교는 고유한 내용입니다.",
+            "suggestions": [
+              "메타 설명을 150자 이내로 줄이고, 가격 기준일을 명시해 검색엔진 친화적으로 수정",
+              "제목에 ‘가격·리뷰·세탁·바닥난방’ 키워드를 포함해 클릭률 향상",
+              "주관적 표현(예: ‘값어치 충분’)을 사실 기반 문장으로 바꾸거나 삭제",
+              "AI 생성 이미지임을 본문 초반에 명시해 투명성 강화",
+              "가격·리뷰·세탁 자료가 ‘오늘의집 2026‑12‑29 기준’임을 다시 한 번 강조"
             ]
           },
           "role": "backup"
