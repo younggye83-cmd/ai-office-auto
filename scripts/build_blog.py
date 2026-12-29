@@ -56,7 +56,7 @@ GOOGLE_SITE_VERIFICATION = "gd5mU3GZbGhqGdeD4if7q2jb5bX5pINtUyEcLpRC_MA"
 NAVER_SITE_VERIFICATION = "6cbc71081b8b811e8776a8a156f99382c04fa528"
 # Google Analytics 4 측정 ID (공개 HTML <head>에 들어가는 일반 측정 ID — 비밀키 아님).
 # 빈 값이면 gtag.js 스니펫을 출력하지 않습니다.
-GA4_MEASUREMENT_ID = "G-6TJ7RV5HME"
+GA4_MEASUREMENT_ID = "G-KVVTZCHQWK"
 # 브랜드 아이콘 (docs/images/ 에 저장된 192px 원본 → 32px 파비콘도 같이 사용)
 BRAND_ICON_PATH = "images/brand-icon.png"
 FAVICON_PATH = "images/favicon-32.png"
@@ -80,7 +80,7 @@ LINKS_DESCRIPTION = (
 # 공정위(공정거래위원회) 추천·보증 심사지침에 맞춘 대가성 문구 — 링크 허브 상단·하단에 2줄로 표시
 LINKS_DISCLOSURE = (
     "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.\n"
-    "이 포스팅은 오늘의집 큐레이터 활동의 일환으로, 구매 시 이에 따른 일정액의 수수료를 제공받습니다."
+    "이 게시물에는 오늘의집 큐레이터 제휴 링크가 포함되어 있어, 링크를 통해 구매하시면 일정 수수료를 받을 수 있습니다."
 )
 INSTAGRAM_URL = "https://www.instagram.com/salrimnote7/"
 THREADS_URL = "https://www.threads.com/@salrimnote7"
@@ -743,19 +743,36 @@ def build_head_meta(
 
 LINKS_CSS = """
 /* links.html 전용 — 모바일 우선 링크 허브 (바깥 style.css 변수·폰트를 그대로 사용) */
-.links-main { max-width: 520px; margin: 0 auto; padding: 26px 16px 40px; }
-.links-profile { text-align: center; margin: 0 0 16px; }
+.links-main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+.links-profile { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; text-align: left; }
 .links-avatar {
-  width: 84px; height: 84px; border-radius: 50%; object-fit: cover;
-  display: block; margin: 0 auto 12px; background: var(--notice);
+  width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+  display: block; margin: 0; flex: none; background: var(--notice);
 }
-.links-name { margin: 0; font-size: 1.42rem; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
-.links-sub { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+.links-profile-text { min-width: 0; }
+.links-name { margin: 0; font-size: 1.2rem; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
+.links-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
 .links-disclosure {
-  margin: 0 0 18px; padding: 10px 12px; border-radius: 10px;
+  margin: 0 0 12px; padding: 8px 10px; border-radius: 10px;
   background: var(--notice); color: var(--muted);
-  font-size: 0.78rem; line-height: 1.55; text-align: left;
+  font-size: 0.74rem; line-height: 1.5; text-align: left;
 }
+.links-featured {
+  background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
+  padding: 12px 12px 8px; margin: 0 0 18px;
+}
+.link-btn-featured {
+  min-height: 64px; padding: 15px 16px; font-size: 1.06rem;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+}
+.links-featured-title { margin: 12px 2px 0; font-size: 1.02rem; line-height: 1.45; letter-spacing: -0.01em; }
+.links-featured-title a { color: var(--text); text-decoration: none; }
+.links-featured-title a:hover { color: var(--accent); }
+.links-featured-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 6px 2px 0; font-size: 0.76rem; color: var(--muted);
+}
+.links-featured .link-sub { margin-top: 4px; }
 .links-list { display: grid; gap: 14px; }
 .link-card {
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
@@ -1364,37 +1381,160 @@ def render_links_disclosure() -> str:
     return '<p class="links-disclosure">' + "<br>\n".join(lines) + "</p>"
 
 
+def render_links_featured(post: dict) -> str:
+    """links.html 최상단 CTA — 최신 상품 큰 버튼 → 글 제목 → 비교표 링크."""
+    links = valid_affiliate_links(post)
+    if not links:
+        return ""
+    post_id = safe_anchor(post.get("id") or "")
+    title = post_title(post)
+    date_value = post_display_date(post)
+    try:
+        day = int(post.get("day") or 0)
+    except (TypeError, ValueError):
+        day = 0
+    meta_bits = []
+    if day:
+        meta_bits.append(f'<span class="link-badge">{day}일차 최신</span>')
+    if date_value:
+        meta_bits.append(
+            f'<time datetime="{html.escape(date_value, quote=True)}">{format_date(date_value)}</time>'
+        )
+    parts = ['<section class="links-featured" aria-label="최신 상품 바로가기">']
+    # ① 최신 상품 큰 버튼 (첫 화면에서 스크롤 없이 바로 탭)
+    name, sub = split_affiliate_label(links[0]["label"])
+    sub_html = f'<span class="link-btn-sub">{html.escape(sub)}</span>' if sub else ""
+    parts.append(
+        f'  <a class="link-btn link-btn-featured" href="{html.escape(links[0]["url"], quote=True)}" '
+        'target="_blank" rel="sponsored noopener noreferrer">'
+        f'<span class="link-btn-name">{html.escape(name)}</span>{sub_html}</a>'
+    )
+    # ② 글 제목 · ③ 비교표 링크
+    parts.append(
+        f'  <h2 class="links-featured-title"><a href="posts/{post_id}.html">{html.escape(title)}</a></h2>'
+    )
+    if meta_bits:
+        parts.append(f'  <p class="links-featured-meta">{"".join(meta_bits)}</p>')
+    parts.append(
+        f'  <a class="link-sub" href="posts/{post_id}.html">전체 비교표 보기 (글 전문)</a>'
+    )
+    # 한 글에 제휴 링크가 여러 개면 나머지는 일반 버튼으로 아래에 이어 붙인다.
+    for link in links[1:]:
+        name, sub = split_affiliate_label(link["label"])
+        sub_html = f'<span class="link-btn-sub">{html.escape(sub)}</span>' if sub else ""
+        parts.append(
+            f'  <a class="link-btn" href="{html.escape(link["url"], quote=True)}" '
+            'target="_blank" rel="sponsored noopener noreferrer">'
+            f'<span class="link-btn-name">{html.escape(name)}</span>{sub_html}</a>'
+        )
+    parts.append("</section>")
+    return "\n".join(parts)
+
+
 def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
-    cards = "\n".join(render_links_card(post) for post in links_sorted_posts(visible))
-    if not cards:
+    ordered = links_sorted_posts(visible)
+    featured = next((post for post in ordered if valid_affiliate_links(post)), None)
+    rest = [post for post in ordered if post is not featured]
+    cards = "\n".join(render_links_card(post) for post in rest)
+    if not cards and not featured:
         cards = (
             '<article class="link-card">\n'
             '  <h2 class="link-card-title">아직 공개된 글이 없어요</h2>\n'
             '  <a class="link-btn" href="index.html"><span class="link-btn-name">블로그 홈으로</span></a>\n'
             "</article>"
         )
-    return "\n".join(
-        [
-            '<header class="links-profile">',
-            f'  <img class="links-avatar" src="{brand_icon}" alt="" width="84" height="84">',
-            f'  <h1 class="links-name">{html.escape(LINKS_PROFILE_NAME)}</h1>',
-            f'  <p class="links-sub">{html.escape(LINKS_PROFILE_SUB)}</p>',
-            "</header>",
-            render_links_disclosure(),
+    parts = [
+        '<header class="links-profile">',
+        f'  <img class="links-avatar" src="{brand_icon}" alt="" width="52" height="52">',
+        '  <div class="links-profile-text">',
+        f'    <h1 class="links-name">{html.escape(LINKS_PROFILE_NAME)}</h1>',
+        f'    <p class="links-sub">{html.escape(LINKS_PROFILE_SUB)}</p>',
+        "  </div>",
+        "</header>",
+        render_links_disclosure(),
+    ]
+    if featured:
+        parts.append(render_links_featured(featured))
+    if cards:
+        parts += [
             '<section class="links-list" aria-label="글별 바로가기">',
             cards,
             "</section>",
-            '<nav class="links-footer" aria-label="채널 바로가기">',
-            '  <a class="link-btn" href="index.html"><span class="link-btn-name">전체 블로그 글 보기</span></a>',
-            '  <div class="links-social">',
-            f'    <a href="{html.escape(INSTAGRAM_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Instagram @salrimnote7</a>',
-            f'    <a href="{html.escape(THREADS_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Threads @salrimnote7</a>',
-            "  </div>",
-            "</nav>",
-            render_links_disclosure(),
-            '<p class="links-legal">가격·재고·평점은 확인 시점에 따라 달라질 수 있습니다. 사진은 AI 생성 연출 이미지이며 실제 판매 제품 사진이 아닙니다. 편집 기준은 <a href="about.html">소개</a>에서 확인하세요.</p>',
         ]
-    )
+    parts += [
+        '<nav class="links-footer" aria-label="채널 바로가기">',
+        '  <a class="link-btn" href="index.html"><span class="link-btn-name">전체 블로그 글 보기</span></a>',
+        '  <div class="links-social">',
+        f'    <a href="{html.escape(INSTAGRAM_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Instagram @salrimnote7</a>',
+        f'    <a href="{html.escape(THREADS_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Threads @salrimnote7</a>',
+        "  </div>",
+        "</nav>",
+        render_links_disclosure(),
+        '<p class="links-legal">가격·재고·평점은 확인 시점에 따라 달라질 수 있습니다. 사진은 AI 생성 연출 이미지이며 실제 판매 제품 사진이 아닙니다. 편집 기준은 <a href="about.html">소개</a>에서 확인하세요.</p>',
+    ]
+    return "\n".join(parts)
+
+
+def render_links_tracking_script() -> str:
+    """links.html 채널(?src=) 판별 + .link-btn 클릭 시 GA4 affiliate_click 이벤트 전송.
+
+    제휴 URL(href)은 절대 변형하지 않고, 클릭 시점에 platform·product·channel만 전송한다.
+    채널은 URL 쿼리 ?src=instagram|threads|pinterest 에서 읽고(없으면 sessionStorage 유지,
+    둘 다 없으면 'direct'). platform 은 link.coupang.com → 'coupang', ozip.me → 'ohou', 그 외 'blog'.
+    """
+    return r"""<script>
+(function () {
+  var ALLOWED_CHANNELS = ['instagram', 'threads', 'pinterest'];
+  var STORAGE_KEY = 'salrim_src';
+
+  function normalizeChannel(value) {
+    value = String(value || '').trim().toLowerCase();
+    return ALLOWED_CHANNELS.indexOf(value) >= 0 ? value : '';
+  }
+
+  var channel = normalizeChannel(new URLSearchParams(window.location.search).get('src'));
+  if (channel) {
+    try { window.sessionStorage.setItem(STORAGE_KEY, channel); } catch (e) {}
+  } else {
+    try { channel = normalizeChannel(window.sessionStorage.getItem(STORAGE_KEY)); } catch (e) { channel = ''; }
+  }
+  if (!channel) { channel = 'direct'; }
+
+  function platformFor(href) {
+    try {
+      var host = new URL(href, window.location.href).hostname.toLowerCase();
+      if (host === 'link.coupang.com' || host.slice(-12) === '.coupang.com') { return 'coupang'; }
+      if (host === 'ozip.me' || host.slice(-8) === '.ozip.me') { return 'ohou'; }
+    } catch (e) {}
+    return 'blog';
+  }
+
+  document.addEventListener('click', function (event) {
+    var el = event.target;
+    if (el && el.closest) {
+      el = el.closest('a.link-btn');
+    } else {
+      while (el && el !== document && !(el.tagName === 'A' && el.className.indexOf('link-btn') >= 0)) {
+        el = el.parentNode;
+      }
+    }
+    if (!el || el.tagName !== 'A' || el.className.indexOf('link-btn') < 0) { return; }
+    var nameEl = el.querySelector('.link-btn-name');
+    var product = (nameEl ? nameEl.textContent : el.textContent) || '';
+    product = product.replace(/\s+/g, ' ').trim().slice(0, 100);
+    var payload = {
+      platform: platformFor(el.getAttribute('href') || ''),
+      product: product,
+      channel: channel
+    };
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'affiliate_click', payload);
+    } else if (window.dataLayer && typeof window.dataLayer.push === 'function') {
+      window.dataLayer.push({ event: 'affiliate_click', platform: payload.platform, product: payload.product, channel: payload.channel });
+    }
+  });
+})();
+</script>"""
 
 
 def build_links_json_ld(visible: list[dict], site_title: str, base_url: str) -> dict:
@@ -1461,6 +1601,7 @@ def render_links_page(
             '<main class="links-main">',
             render_links_body(visible, brand_icon=BRAND_ICON_PATH),
             "</main>",
+            render_links_tracking_script(),
             "</body>",
             "</html>",
             "",
