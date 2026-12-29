@@ -1609,6 +1609,35 @@ def render_links_page(
     )
 
 
+def render_links_redirect_page(channel: str) -> str:
+    """Pinterest 프로필 웹사이트는 쿼리스트링(?src=)을 제거한다.
+
+    그래서 경로 기반 진입점(links-pinterest.html)을 만들어 두고, 곧바로
+    links.html?src=pinterest 로 넘긴다. (검색엔진에는 noindex)
+    """
+    target = f"links.html?src={channel}"
+    return "\n".join(
+        [
+            "<!DOCTYPE html>",
+            '<html lang="ko">',
+            "<head>",
+            '<meta charset="utf-8">',
+            '<meta name="viewport" content="width=device-width, initial-scale=1">',
+            '<meta name="robots" content="noindex, nofollow">',
+            f'<meta http-equiv="refresh" content="0; url={target}">',
+            f'<link rel="canonical" href="{SITE_URL}/links.html?src={channel}">',
+            f"<title>살림노트7 비교 글 링크 | {DEFAULT_SITE_TITLE}</title>",
+            f'<script>window.location.replace("{target}");</script>',
+            "</head>",
+            "<body>",
+            f'<p><a href="{target}">전체 비교표 보기</a></p>',
+            "</body>",
+            "</html>",
+            "",
+        ]
+    )
+
+
 def render_static_page_json_ld(page_title: str, description: str, url: str, site_title: str, home_url: str) -> dict:
     return {
         "@context": "https://schema.org",
@@ -1797,6 +1826,8 @@ def build(queue_path: Path, out_dir: Path, base_url: str = SITE_URL) -> dict:
     (assets_dir / "links.css").write_text(LINKS_CSS + "\n", encoding="utf-8")
     links_page = render_links_page(visible, site_title=title, base_url=base, og_image=og_image)
     (out_dir / "links.html").write_text(links_page, encoding="utf-8")
+    # Pinterest 프로필 웹사이트는 쿼리스트링(?src=)을 제거하므로 경로 기반 리다이렉트 페이지를 함께 생성한다.
+    (out_dir / "links-pinterest.html").write_text(render_links_redirect_page("pinterest"), encoding="utf-8")
 
     # ── robots.txt / sitemap.xml ─────────────────────────────────────────
     (out_dir / "robots.txt").write_text(render_robots(base), encoding="utf-8")
