@@ -909,7 +909,7 @@
       "topic": "겨울 사무실·책상 아래 발난로 4종 방식별 비교 — 4면 파티션 히터 vs 접이식 파티션 vs USB 풋워머 vs 카본 전기방석 (소비전력·월 전기요금·자동 차단·저온화상 주의 기준)",
       "title": "사무실 책상 아래 발난로 4종 비교 — 파티션 히터·USB 풋워머·전기방석",
       "meta_description": "사무실 책상 아래 발난로 4종을 소비전력·월 전기요금·안전 기능으로 비교했습니다. 루니스 4면 파티션(45,600원)·홈플래닛 접이식(29,990~32,990원)·메리드웰 USB 풋워머(29,300원)·한일의료기 전기방석(14,900원), 2026-12-22 조회 기준.",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2026-12-29-02-office-foot-heater-hero.png",
@@ -1021,7 +1021,13 @@
         "겨울사무실",
         "전기요금",
         "살림노트"
-      ]
+      ],
+      "published_at": "2026-12-29T18:15:00+09:00",
+      "ig_post_id": "DhhvGHxoypV",
+      "ig_url": "https://www.instagram.com/salrimnote7/p/DhhvGHxoypV/",
+      "threads_post_id": "DhhurTxIfH2",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/DhhurTxIfH2",
+      "pinterest_pin_url": "https://www.pinterest.com/pin/221239400442244202/"
     }
   ]
 }
