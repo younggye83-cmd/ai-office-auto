@@ -1401,7 +1401,7 @@
       "topic": "겨울 난방텐트 4종 비교 — 2만~9만 원대 보온·결로·'21% 절약'의 함정 (2026-12-31 오늘의집 관측가)",
       "title": "겨울 난방텐트 4종 비교 — 2만~9만 원대 보온·결로·'21% 절약'의 함정",
       "meta_description": "겨울 난방텐트 4종을 2026-12-31 오늘의집 공개 가격으로 비교했습니다. 23,900~92,900원, 소비자원 3℃·1.00clo 시험, '21% 절약'이 24시간 기준인 이유, 결로·환기·전열기 화재 주의와 설치 치수까지.",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2026-12-31-02-heating-tent-hero.png",
@@ -1506,7 +1506,13 @@
         "한파준비",
         "난방비절약",
         "살림노트7"
-      ]
+      ],
+      "published_at": "2026-12-31T18:45:00+09:00",
+      "ig_post_id": "Dhm7SUFGAD8",
+      "ig_url": "https://www.instagram.com/p/Dhm7SUFGAD8/",
+      "threads_post_id": "Dhm6742Hx7f",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/Dhm6742Hx7f",
+      "pinterest_pin_url": "https://www.pinterest.com/pin/221239400442411945/"
     }
   ]
 }
