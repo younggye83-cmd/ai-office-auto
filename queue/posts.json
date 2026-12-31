@@ -1280,7 +1280,7 @@
       "topic": "겨울 핫팩 vs 충전식 손난로 4종 비교 — 개당·시간당 비용, 손익분기점, 저온화상·KC 인증 (2026-12-31 쿠팡 관측가)",
       "title": "겨울 핫팩 vs 충전식 손난로 4종 비교 — 시간당 21원·22일 손익분기점·KC 인증",
       "meta_description": "겨울 핫팩 2종과 충전식 손난로 2종을 2026-12-31 쿠팡 공개 가격으로 비교했습니다. 개당 422원·시간당 21.1원, 22일 손익분기점, 20℃ 무풍 실험실 함정, 저온화상·KC 전지 인증과 리콜 확인법까지.",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2026-12-31-01-hand-warmer-hero.png",
@@ -1385,7 +1385,13 @@
         "겨울준비",
         "보조배터리손난로",
         "살림노트"
-      ]
+      ],
+      "published_at": "2026-12-31T09:40:00+09:00",
+      "ig_post_id": "Dhl9cdVIyro",
+      "ig_url": "https://www.instagram.com/p/Dhl9cdVIyro/",
+      "threads_post_id": "Dhl9673Hxl6",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/Dhl9673Hxl6",
+      "pinterest_pin_url": "https://www.pinterest.com/pin/221239400442382046/"
     }
   ]
 }
