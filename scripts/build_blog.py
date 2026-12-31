@@ -23,6 +23,11 @@
 - 대가성 문구: affiliate_links 에 실제 http(s) 링크가 있을 때만 제휴 수수료 고지를 표시하고,
   비어 있으면 "제휴 링크·광고 미포함 순수 비교·정보 글"로 표시합니다.
 - 출력은 입력만으로 결정됩니다(생성 시각 등을 넣지 않음) → 내용 변화가 없으면 파일도 바뀌지 않습니다.
+- 2027-01-01 14일차부터의 '가독성·비주얼 개편' 마크다운 확장:
+    파이프 비교표 `| 항목 | A | B |` + `| --- | ---: |` → `.table-scroll > .comparison-table`
+    `::summary 제목` … `::end` → `.summary-box` / `::callout 제목` … `::end` → `.caution-box`
+    `::check 제목` … `::end` → `.checklist-card` / `::chart images/파일.png | 캡션` → `.chart-figure`
+  (표·그림 파일은 scripts/make_visuals.py 로 0원 로컬 생성한다.)
 
 사용 예)
     python3 scripts/build_blog.py
@@ -113,6 +118,9 @@ CSS = """
   --accent: #2563eb;
   --accent-soft: #eef4ff;
   --notice: #f7f8fa;
+  --warn-soft: #fff7e0;
+  --warn-line: #f1c97a;
+  --warn-text: #8a5a00;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -124,6 +132,9 @@ CSS = """
     --accent: #7aa7ff;
     --accent-soft: #1f2a3d;
     --notice: #1f2328;
+    --warn-soft: #33290f;
+    --warn-line: #7a5c17;
+    --warn-text: #f5c96b;
   }
 }
 * { box-sizing: border-box; }
@@ -230,6 +241,96 @@ main { padding: 18px 0 10px; }
 .links ul { margin: 0; padding-left: 1.2em; }
 .links li { margin: 4px 0; }
 .links a { font-weight: 600; }
+/* ── 본문 가독성·시각 자료 (2027-01-01 14일차~ 3AI 합의 개편) ───────────── */
+.post-body p { margin: 12px 0; }
+.post-body ul, .post-body ol { margin: 10px 0 14px; }
+.post-body li { margin: 6px 0; }
+.post-body h2 {
+  margin: 34px 0 10px; padding-left: 10px; font-size: 1.16rem; line-height: 1.4;
+  letter-spacing: -0.01em; border-left: 4px solid var(--accent);
+}
+.post-body h3 { margin: 22px 0 6px; font-size: 1.03rem; color: var(--text); }
+.post-body h2 + p, .post-body h3 + p { margin-top: 4px; }
+.post-body blockquote { margin: 16px 0; padding: 11px 14px; }
+.post-body .post-figure { margin: 18px 0 20px; }
+/* 핵심 요약 콜아웃: ::summary 제목 … ::end */
+.summary-box {
+  margin: 18px 0; padding: 14px 16px; border-radius: 12px;
+  background: var(--accent-soft); border: 1px solid var(--accent);
+  font-size: 0.96rem; line-height: 1.65;
+}
+.summary-box .summary-title { margin: 0 0 6px; font-weight: 800; color: var(--accent); font-size: 0.94rem; }
+.summary-box p { margin: 6px 0; }
+.summary-box ul { margin: 6px 0 0; padding-left: 1.15em; }
+.summary-box li { margin: 4px 0; }
+/* 주의·안전 박스: ::callout 제목 … ::end */
+.caution-box {
+  margin: 18px 0; padding: 13px 15px; border-radius: 12px;
+  background: var(--warn-soft); border: 1px solid var(--warn-line);
+  font-size: 0.95rem; line-height: 1.62;
+}
+.caution-box .caution-title { margin: 0 0 6px; font-weight: 800; font-size: 0.94rem; color: var(--warn-text); }
+.caution-box p { margin: 6px 0; }
+.caution-box ul { margin: 6px 0 0; padding-left: 1.15em; }
+.caution-box li { margin: 4px 0; }
+/* 체크리스트 카드: ::check 제목 … ::end */
+.checklist-card {
+  margin: 18px 0; padding: 13px 15px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--line);
+  font-size: 0.95rem; line-height: 1.6;
+}
+.checklist-card .checklist-title { margin: 0 0 6px; font-weight: 800; font-size: 0.94rem; }
+.checklist-card ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.checklist-card li { position: relative; margin: 6px 0; padding-left: 1.55em; }
+.checklist-card li::before {
+  content: "✔"; position: absolute; left: 0; top: 0; color: var(--accent); font-weight: 700;
+}
+/* 그래프·도표 그림: ::chart 이미지경로 | 캡션 */
+.chart-figure { margin: 18px 0; }
+.chart-figure img {
+  display: block; width: 100%; height: auto; max-width: 100%;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+}
+.chart-figure figcaption {
+  margin: 7px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.5; text-align: center;
+}
+/* 전치형 비교표(| … | 마크다운 표) — 모바일 가로 스크롤 + 첫 열 고정 */
+.table-scroll {
+  margin: 16px 0 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+}
+.table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.comparison-table {
+  width: 100%; min-width: 480px; border-collapse: separate; border-spacing: 0;
+  font-size: 0.79rem; line-height: 1.42; word-break: keep-all;
+}
+.comparison-table th, .comparison-table td {
+  padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle;
+  border-right: 1px solid var(--line);
+}
+.comparison-table thead th {
+  background: var(--notice); font-weight: 700; text-align: center; color: var(--text);
+}
+.comparison-table thead th:first-child { text-align: left; position: sticky; left: 0; z-index: 3; box-shadow: 1px 0 0 var(--line); }
+.comparison-table thead th:not(:first-child) { min-width: 100px; }
+.comparison-table tbody th[scope="row"], .comparison-table tbody td:first-child {
+  position: sticky; left: 0; z-index: 2; background: var(--card);
+  width: 80px; min-width: 80px; max-width: 96px; text-align: left; font-weight: 700;
+  box-shadow: 1px 0 0 var(--line);
+}
+.comparison-table tbody tr:last-child th, .comparison-table tbody tr:last-child td { border-bottom: 0; }
+.comparison-table th:last-child, .comparison-table td:last-child { border-right: 0; }
+.comparison-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.comparison-table .center { text-align: center; }
+.table-hint { display: none; margin: 0 0 16px; color: var(--muted); font-size: 0.74rem; text-align: right; }
+@media (max-width: 600px) {
+  .table-hint { display: block; }
+  .post-body p { margin: 11px 0; }
+  .post-body h2 { margin: 30px 0 8px; font-size: 1.12rem; }
+  .summary-box, .caution-box, .checklist-card { padding: 12px 13px; font-size: 0.94rem; }
+  .comparison-table { font-size: 0.78rem; }
+  .comparison-table th, .comparison-table td { padding: 7px 7px; }
+}
 /* 글 페이지 버튼형 제휴 CTA (본문 50% 지점 + 최하단) */
 .link-btn {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
@@ -327,6 +428,11 @@ _CODE_RE = re.compile(r"`([^`]+)`")
 _HEADING_RE = re.compile(r"^(#{1,4})\s+(.*)$")
 _UL_RE = re.compile(r"^[-*]\s+(.*)$")
 _OL_RE = re.compile(r"^\d+[.)]\s+(.*)$")
+# 2027-01-01 개편: 파이프 비교표와 ::지시문 블록
+_TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$")
+_DIRECTIVE_RE = re.compile(r"^::(summary|callout|check|chart)(?:\s+(.*))?$")
+_NUM_CELL_RE = re.compile(r"^[0-9][0-9,.~%\s]*(?:원|만|개|건|종|회|시간|분|cm|mm|m|W|kW|dB|℃|clo|배|%)?$")
+LAYOUT_V2_START_DATE = "2027-01-01"
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})")
 _SAFE_ID_RE = re.compile(r"[^A-Za-z0-9_-]+")
 _ABS_URL_RE = re.compile(r"^https?://")
@@ -372,8 +478,159 @@ def render_inline(text: str) -> str:
     return out
 
 
-def render_markdown(markdown: str) -> str:
-    """아주 작은 마크다운 변환기: 제목(##), 목록(-, 1.), 인용(>), 문단, 인라인 서식만 지원."""
+def _split_table_row(line: str) -> list[str]:
+    text = line.strip()
+    if text.startswith("|"):
+        text = text[1:]
+    if text.endswith("|"):
+        text = text[:-1]
+    return [cell.strip() for cell in text.split("|")]
+
+
+def _render_inline_block(lines: list[str]) -> str:
+    """요약·주의·체크리스트 박스 안 내용: '- '는 ul, 나머지는 문단."""
+    out: list[str] = []
+    para: list[str] = []
+    items: list[str] = []
+
+    def flush_para() -> None:
+        nonlocal para
+        if para:
+            out.append("<p>" + "<br>\n".join(render_inline(x) for x in para) + "</p>")
+            para = []
+
+    def flush_list() -> None:
+        nonlocal items
+        if items:
+            out.append("<ul>" + "".join(f"<li>{render_inline(x)}</li>" for x in items) + "</ul>")
+            items = []
+
+    for raw in lines:
+        line = raw.strip()
+        if not line:
+            flush_para()
+            flush_list()
+            continue
+        bullet = _UL_RE.match(line) or _OL_RE.match(line)
+        if bullet:
+            flush_para()
+            items.append(bullet.group(1))
+            continue
+        flush_list()
+        para.append(line)
+    flush_para()
+    flush_list()
+    return "\n".join(out)
+
+
+def _render_table(table_lines: list[str]) -> str:
+    """파이프 표 → 전치형 비교표 HTML(가로 스크롤 + 첫 열 고정, 숫자 우측 정렬)."""
+    header = _split_table_row(table_lines[0])
+    align_cells = _split_table_row(table_lines[1]) if len(table_lines) > 1 else []
+    aligns: list[str] = []
+    for cell in align_cells:
+        c = cell.strip()
+        if c.startswith(":") and c.endswith(":"):
+            aligns.append("center")
+        elif c.endswith(":"):
+            aligns.append("num")
+        else:
+            aligns.append("")
+
+    def cell_class(idx: int, cell_text: str) -> str:
+        if idx < len(aligns) and aligns[idx] == "num":
+            return ' class="num"'
+        if idx < len(aligns) and aligns[idx] == "center":
+            return ' class="center"'
+        plain = re.sub(r"[*`]", "", cell_text).strip()
+        if idx > 0 and any(ch.isdigit() for ch in plain) and _NUM_CELL_RE.match(plain):
+            return ' class="num"'
+        return ""
+
+    ncol = max(len(header), 1)
+    out = [
+        '<div class="table-scroll" role="region" aria-label="비교표 (좌우로 밀어서 보기)" tabindex="0">',
+        '<table class="comparison-table">',
+        "<thead><tr>",
+    ]
+    for idx, cell in enumerate(header):
+        out.append(f'<th scope="col"{cell_class(idx, cell)}>{render_inline(cell)}</th>')
+    out.append("</tr></thead>")
+    out.append("<tbody>")
+    for row_line in table_lines[2:]:
+        cells = _split_table_row(row_line)
+        if not any(c.strip() for c in cells):
+            continue
+        cells = (cells + [""] * ncol)[:ncol]
+        out.append("<tr>")
+        out.append(f'<th scope="row">{render_inline(cells[0])}</th>')
+        for idx in range(1, ncol):
+            out.append(f"<td{cell_class(idx, cells[idx])}>{render_inline(cells[idx])}</td>")
+        out.append("</tr>")
+    out.append("</tbody></table></div>")
+    if ncol >= 4:
+        out.append('<p class="table-hint">👉 표가 화면보다 넓어요. 좌우로 밀어서 나란히 비교해 보세요.</p>')
+    return "\n".join(out)
+
+
+def _render_directive_block(kind: str, title: str, block_lines: list[str]) -> str:
+    inner = _render_inline_block(block_lines)
+    if kind == "summary":
+        heading = title or "💡 한 줄 요약"
+        box_open = '<aside class="summary-box" aria-label="핵심 요약">'
+        box_close = "</aside>"
+        title_cls = "summary-title"
+    elif kind == "callout":
+        heading = title or "⚠️ 꼭 확인하세요"
+        box_open = '<aside class="caution-box" role="note">'
+        box_close = "</aside>"
+        title_cls = "caution-title"
+    else:
+        heading = title or "✅ 체크리스트"
+        box_open = '<div class="checklist-card">'
+        box_close = "</div>"
+        title_cls = "checklist-title"
+    parts = [box_open, f'  <p class="{title_cls}">{render_inline(heading)}</p>']
+    if inner:
+        parts.append(inner)
+    parts.append(box_close)
+    return "\n".join(parts)
+
+
+def render_chart_figure(src: str, caption: str, *, out_dir: Path | None = None, src_prefix: str = "../") -> str:
+    """::chart 지시문 → <figure class="chart-figure"> (본문 그래프·도표·플로우차트)."""
+    src = src.strip()
+    if not src or not (_ABS_URL_RE.match(src) or _REL_SRC_RE.match(src)):
+        return ""
+    rel = re.sub(r"^\./", "", src)
+    dims = None
+    if out_dir is not None and not _ABS_URL_RE.match(rel):
+        dims = read_image_size(out_dir / rel)
+    href = rel if _ABS_URL_RE.match(rel) else src_prefix + rel
+    alt = caption or "본문 그래프"
+    attrs = [f'src="{html.escape(href, quote=True)}"', f'alt="{html.escape(alt, quote=True)}"']
+    if dims:
+        w, h = dims
+        attrs += [f'width="{w}"', f'height="{h}"', f'style="aspect-ratio: {w} / {h}"']
+    attrs += ['loading="lazy"', 'decoding="async"']
+    parts = ['<figure class="chart-figure">', "  <img " + " ".join(attrs) + ">"]
+    if caption:
+        parts.append(f"  <figcaption>{html.escape(caption)}</figcaption>")
+    parts.append("</figure>")
+    return "\n".join(parts)
+
+
+def render_markdown(markdown: str, *, out_dir: Path | None = None, src_prefix: str = "../") -> str:
+    """작은 마크다운 변환기.
+
+    지원: 제목(##~####), 목록(-, 1.), 인용(>), 문단, 인라인 링크/굵게/코드.
+    2027-01-01 14일차~ 개편 확장:
+      - 파이프 비교표 `| 항목 | A | B |` + 구분선 `| --- | ---: |` → .comparison-table
+      - `::summary 제목` … `::end` → 핵심 요약 콜아웃 .summary-box
+      - `::callout 제목` … `::end` → 주의·안전 박스 .caution-box
+      - `::check 제목` … `::end`   → 체크리스트 카드 .checklist-card
+      - `::chart images/파일.png | 캡션` → 그래프·도표 그림 .chart-figure
+    """
     lines = (markdown or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
     out: list[str] = []
     para: list[str] = []
@@ -401,18 +658,62 @@ def render_markdown(markdown: str) -> str:
             out.append("<blockquote><p>" + "<br>\n".join(render_inline(line) for line in quote) + "</p></blockquote>")
             quote = []
 
-    for raw_line in lines:
-        line = raw_line.strip()
+    def flush_all() -> None:
+        flush_para()
+        flush_list()
+        flush_quote()
+
+    i = 0
+    total = len(lines)
+    while i < total:
+        line = lines[i].strip()
         if not line:
-            flush_para()
-            flush_list()
-            flush_quote()
+            flush_all()
+            i += 1
+            continue
+
+        # 1) 파이프 비교표: 헤더 줄 바로 다음이 구분선(| --- | ---: |)일 때만 표로 변환한다.
+        if line.startswith("|") and i + 1 < total and _TABLE_SEP_RE.match(lines[i + 1].strip()):
+            flush_all()
+            table_lines = [line, lines[i + 1].strip()]
+            i += 2
+            while i < total and lines[i].strip().startswith("|"):
+                table_lines.append(lines[i].strip())
+                i += 1
+            out.append(_render_table(table_lines))
+            continue
+
+        # 2) 확장 블록: ::summary / ::callout / ::check … ::end, ::chart src | caption
+        if line == "::end":  # 닫는 줄이 홀로 남은 경우(예: ::chart 뒤 실수)에는 글자로 노출하지 않는다
+            flush_all()
+            i += 1
+            continue
+        directive = _DIRECTIVE_RE.match(line)
+        if directive:
+            kind = directive.group(1)
+            arg = (directive.group(2) or "").strip()
+            flush_all()
+            if kind == "chart":
+                src, _, caption = arg.partition("|")
+                chart_html = render_chart_figure(src.strip(), caption.strip(), out_dir=out_dir, src_prefix=src_prefix)
+                if chart_html:
+                    out.append(chart_html)
+                i += 1
+                continue
+            block_lines: list[str] = []
+            i += 1
+            while i < total and lines[i].strip() != "::end":
+                block_lines.append(lines[i])
+                i += 1
+            i += 1  # '::end' 소비 (닫는 줄이 없으면 끝까지)
+            out.append(_render_directive_block(kind, arg, block_lines))
             continue
 
         if line.startswith(">"):
             flush_para()
             flush_list()
             quote.append(line[1:].strip())
+            i += 1
             continue
         flush_quote()
 
@@ -422,6 +723,7 @@ def render_markdown(markdown: str) -> str:
             flush_list()
             level = min(max(len(heading.group(1)), 2), 4)
             out.append(f"<h{level}>{render_inline(heading.group(2))}</h{level}>")
+            i += 1
             continue
 
         ul_match = _UL_RE.match(line)
@@ -433,15 +735,15 @@ def render_markdown(markdown: str) -> str:
                 flush_list()
                 list_tag = tag
             list_items.append(render_inline((ul_match or ol_match).group(1)))
+            i += 1
             continue
 
         if list_tag:
             flush_list()
         para.append(line)
+        i += 1
 
-    flush_para()
-    flush_list()
-    flush_quote()
+    flush_all()
     return "\n".join(out)
 
 
@@ -614,7 +916,7 @@ def plain_excerpt(markdown: str, limit: int = 155) -> str:
     lines: list[str] = []
     for raw in (markdown or "").replace("\r\n", "\n").split("\n"):
         line = raw.strip()
-        if not line or line.startswith(">") or line.startswith("#"):
+        if not line or line.startswith(">") or line.startswith("#") or line.startswith("|") or line.startswith("::"):
             if lines:
                 break
             continue
@@ -1335,6 +1637,39 @@ def render_related(current_post: dict, visible: list[dict], out_dir: Path | None
     )
 
 
+def post_uses_v2_layout(post: dict) -> bool:
+    """2027-01-01 14일차~ '가독성·비주얼 개편' 레이아웃(v2) 여부.
+
+    - 글에 `layout: "v2"` 또는 `layout: "v1"` 을 넣으면 그것을 따른다.
+    - 없으면 날짜(date·published_at·id)가 2027-01-01 이상이면 v2 → 서브 AI 이미지를
+      맨 아래 갤러리가 아니라 본문 중후반(4번째 H2 앞)으로 옮긴다.
+    - 2026-12-31 까지의 1~13일차 글은 항상 기존(v1) 레이아웃 그대로다(기존 글 본문 변경 0).
+    """
+    raw = str(post.get("layout") or "").strip().lower()
+    if raw in ("v1", "v2"):
+        return raw == "v2"
+    for key in ("date", "published_at", "id"):
+        match = _DATE_RE.match(str(post.get(key) or "").strip())
+        if match:
+            return f"{match.group(1)}-{match.group(2)}-{match.group(3)}" >= LAYOUT_V2_START_DATE
+    return False
+
+
+def inject_sub_image_into_body(body_html: str, sub_figure_html: str) -> str:
+    """서브 AI 이미지를 본문 중후반(4번째 <h2> 앞)으로 끼워 넣는다. H2가 적으면 마지막 절 앞/끝."""
+    if not sub_figure_html:
+        return body_html
+    parts = re.split(r"(?=<h2>)", body_html)
+    # parts[0]=도입부, parts[1]=1번째 H2 절, parts[2]=2번째 …
+    if len(parts) >= 5:
+        insert_at = 4  # 4번째 <h2> 앞 (= 3번째 절 뒤)
+    elif len(parts) >= 3:
+        insert_at = len(parts) - 1  # 마지막 절 앞
+    else:
+        return body_html + "\n" + sub_figure_html
+    return "\n".join(parts[:insert_at] + [sub_figure_html] + parts[insert_at:])
+
+
 def render_post_page(
     post: dict,
     visible: list[dict],
@@ -1366,8 +1701,24 @@ def render_post_page(
         meta_parts.append(f"<span>{html.escape(category)}</span>")
 
     images = normalize_images(post.get("images"), out_dir)
-    hero_html, gallery_html = render_images(images, eager_first=True, src_prefix="../")
-    body_html = render_markdown(str(post.get("blog_markdown") or ""))
+    v2_layout = post_uses_v2_layout(post)
+    sub_figure_html = ""
+    if v2_layout and len(images) >= 2:
+        # v2: 히어로는 상단, 서브 AI 이미지는 본문 중후반으로 이동(인스타 3장 카드뉴스는 같은 파일 재사용)
+        hero_html = render_figure(images[0], eager=True, figure_class="post-hero", src_prefix="../")
+        sub_figure_html = render_figure(images[1], figure_class="post-figure", src_prefix="../")
+        rest = images[2:]
+        if rest:
+            figures = "\n".join(render_figure(img, src_prefix="../") for img in rest)
+            grid_class = "post-gallery single" if len(rest) == 1 else "post-gallery"
+            gallery_html = f'<div class="{grid_class}">\n{figures}\n</div>'
+        else:
+            gallery_html = ""
+    else:
+        hero_html, gallery_html = render_images(images, eager_first=True, src_prefix="../")
+    body_html = render_markdown(str(post.get("blog_markdown") or ""), out_dir=out_dir, src_prefix="../")
+    if sub_figure_html:
+        body_html = inject_sub_image_into_body(body_html, sub_figure_html)
     # 핵심 비교표 직후(본문 약 50% 지점) 버튼형 제휴 CTA
     body_html = insert_post_mid_cta(body_html, render_post_cta(post, "post_mid"))
     bottom_cta_html = render_post_cta(post, "post_bottom")
