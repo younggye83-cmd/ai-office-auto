@@ -125,6 +125,40 @@ main { padding: 18px 0 10px; }
 .links ul { margin: 0; padding-left: 1.2em; }
 .links li { margin: 4px 0; }
 .links a { font-weight: 600; }
+/* 글 페이지 버튼형 제휴 CTA (본문 50% 지점 + 최하단) */
+.link-btn {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-height: 56px; padding: 12px 16px; border-radius: 12px;
+  background: var(--accent); color: #ffffff; text-align: center;
+  font-weight: 700; font-size: 0.98rem; line-height: 1.4; text-decoration: none;
+}
+.link-btn .link-btn-name { display: block; }
+.link-btn .link-btn-sub { display: block; font-weight: 500; font-size: 0.8rem; opacity: 0.92; }
+.link-btn:hover { filter: brightness(1.06); }
+.post-cta {
+  margin: 20px 0 10px; padding: 10px; border: 2px solid var(--accent);
+  border-radius: 14px; background: var(--card); scroll-margin-top: 12px;
+}
+.post-cta + .post-cta { margin-top: 10px; }
+.post-cta-btn { min-height: 60px; }
+.post-cta .link-btn-name { font-size: 0.88rem; font-weight: 600; line-height: 1.4; }
+.post-cta .post-cta-action { display: block; font-size: 1.04rem; font-weight: 800; letter-spacing: -0.01em; }
+.post-hub-link {
+  margin: 16px 0 0; padding: 13px 14px; border-radius: 12px;
+  background: var(--notice); border: 1px solid var(--line); text-align: center;
+}
+.post-hub-link p { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+.post-hub-btn {
+  display: inline-block; min-height: 44px; padding: 10px 16px; border-radius: 10px;
+  border: 1px solid var(--accent); color: var(--accent);
+  font-weight: 800; font-size: 0.92rem; text-decoration: none; line-height: 1.5;
+}
+.post-hub-btn:hover { background: var(--accent-soft); }
+.partner-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--notice); color: var(--muted);
+  font-weight: 700; font-size: 0.75rem; line-height: 1.4; white-space: nowrap;
+}
 .disclosure {
   margin: 0 0 18px; padding: 10px 12px; border-radius: 8px;
   background: var(--notice); color: var(--muted);

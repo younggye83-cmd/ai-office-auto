@@ -1,52 +1,65 @@
 /* links.html 전용 — 모바일 우선 링크 허브 (바깥 style.css 변수·폰트를 그대로 사용) */
-.links-main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
-.links-profile { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; text-align: left; }
+.links-main { max-width: 520px; margin: 0 auto; padding: 8px 14px 32px; }
+.links-profile { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; text-align: left; }
 .links-avatar {
-  width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+  width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
   display: block; margin: 0; flex: none; background: var(--notice);
 }
 .links-profile-text { min-width: 0; }
-.links-name { margin: 0; font-size: 1.2rem; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
-.links-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.links-name { margin: 0; font-size: 1.05rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; }
+.links-sub { margin: 1px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+/* 대가성 지정 문구 2줄 — 원문 그대로, 12px(0.75rem) 하한 */
 .links-disclosure {
-  margin: 0 0 12px; padding: 8px 10px; border-radius: 10px;
-  background: var(--notice); color: var(--muted);
-  font-size: 0.74rem; line-height: 1.5; text-align: left;
+  margin: 0 0 10px; padding: 6px 9px; border-radius: 10px;
+  background: var(--notice); color: var(--text);
+  font-size: 0.75rem; line-height: 1.45; text-align: left;
 }
 .links-featured {
   background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
-  padding: 12px 12px 8px; margin: 0 0 18px;
+  padding: 10px 10px 6px; margin: 0 0 12px; scroll-margin-top: 10px;
 }
 .link-btn-featured {
-  min-height: 64px; padding: 15px 16px; font-size: 1.06rem;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+  min-height: 56px; padding: 10px 14px; font-size: 1rem;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.2);
 }
-.links-featured-title { margin: 12px 2px 0; font-size: 1.02rem; line-height: 1.45; letter-spacing: -0.01em; }
+.links-featured-title { margin: 8px 2px 0; font-size: 0.98rem; line-height: 1.4; letter-spacing: -0.01em; }
 .links-featured-title a { color: var(--text); text-decoration: none; }
 .links-featured-title a:hover { color: var(--accent); }
 .links-featured-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  margin: 6px 2px 0; font-size: 0.76rem; color: var(--muted);
+  margin: 4px 2px 0; font-size: 0.75rem; color: var(--muted);
 }
 .links-featured .link-sub { margin-top: 4px; }
-.links-list { display: grid; gap: 14px; }
+.links-list { display: grid; gap: 12px; }
 .link-card {
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  padding: 14px 14px 12px;
+  padding: 12px 12px 10px; scroll-margin-top: 10px;
 }
+.link-card[hidden], .links-featured[hidden] { display: none; }
 .link-card-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  font-size: 0.76rem; color: var(--muted);
+  font-size: 0.75rem; color: var(--muted);
 }
 .link-badge {
   display: inline-block; padding: 1px 8px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent);
-  font-weight: 700; font-size: 0.74rem;
+  font-weight: 700; font-size: 0.75rem;
 }
-.link-card-title { margin: 8px 0 10px; font-size: 1rem; line-height: 1.45; letter-spacing: -0.01em; }
+.partner-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--notice); color: var(--text);
+  font-weight: 700; font-size: 0.75rem; line-height: 1.4; white-space: nowrap;
+}
+.partner-badge-coupang { border-color: #e07a52; color: #b4491f; }
+.partner-badge-ohou { border-color: #2fa3a3; color: #0f6f6f; }
+@media (prefers-color-scheme: dark) {
+  .partner-badge-coupang { border-color: #ff9a6b; color: #ffb894; }
+  .partner-badge-ohou { border-color: #5fd0d0; color: #8fe3e3; }
+}
+.link-card-title { margin: 6px 0 8px; font-size: 1rem; line-height: 1.42; letter-spacing: -0.01em; }
 .link-btn {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  min-height: 56px; padding: 13px 16px; border-radius: 12px;
+  min-height: 56px; padding: 12px 16px; border-radius: 12px;
   background: var(--accent); color: #ffffff; text-align: center;
   font-weight: 700; font-size: 0.98rem; line-height: 1.4; text-decoration: none;
 }
@@ -55,23 +68,52 @@
 .link-btn-sub { display: block; font-weight: 500; font-size: 0.8rem; opacity: 0.92; }
 .link-btn:hover { filter: brightness(1.06); }
 .link-sub {
-  display: block; margin-top: 8px; padding: 9px 8px;
+  display: block; margin-top: 6px; padding: 8px; min-height: 44px;
   text-align: center; font-size: 0.86rem; font-weight: 700;
   color: var(--muted); text-decoration: none; border-radius: 10px;
+  line-height: 1.5;
 }
 .link-sub:hover { color: var(--accent); background: var(--notice); }
-.links-footer { margin: 22px 0 0; display: grid; gap: 10px; }
-.links-social { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* 이전 글 접기 (<details>) */
+.links-more { margin: 14px 0 0; }
+.links-more summary {
+  display: block; padding: 12px 14px; min-height: 44px; cursor: pointer;
+  list-style: none; text-align: center;
+  border: 1px dashed var(--accent); border-radius: 12px;
+  background: var(--accent-soft); color: var(--accent);
+  font-weight: 800; font-size: 0.9rem; line-height: 1.5;
+}
+.links-more summary::-webkit-details-marker { display: none; }
+.links-more summary::after { content: " ▾"; }
+.links-more[open] summary::after { content: " ▴"; }
+.links-more .links-list { margin-top: 12px; }
+/* #day-N 해시로 진입했을 때 잠시 강조 */
+.hash-highlight { animation: linksHashPulse 2.4s ease-out 1; }
+@keyframes linksHashPulse {
+  0%, 55% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+}
+/* 30편 이상일 때만 렌더되는 카테고리 3탭 */
+.links-tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+.links-tab {
+  flex: 1 1 0; min-height: 44px; padding: 8px 6px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+}
+.links-tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.links-footer { margin: 18px 0 0; display: grid; gap: 10px; }
+.links-social { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .links-social a {
-  display: block; padding: 12px 8px; border-radius: 12px;
+  display: block; padding: 10px 4px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--card);
   color: var(--text); text-decoration: none;
-  text-align: center; font-weight: 700; font-size: 0.86rem; line-height: 1.4;
+  text-align: center; font-weight: 700; font-size: 0.82rem; line-height: 1.4;
 }
 .links-social a:hover { color: var(--accent); border-color: var(--accent); }
+.links-social .links-social-handle { display: block; font-weight: 500; font-size: 0.7rem; color: var(--muted); }
 .links-legal {
-  margin: 22px 0 0; color: var(--muted);
-  font-size: 0.74rem; line-height: 1.6; text-align: center;
+  margin: 18px 0 0; color: var(--muted);
+  font-size: 0.75rem; line-height: 1.6; text-align: center;
 }
 .links-legal a { color: var(--muted); }
 @media (max-width: 360px) {

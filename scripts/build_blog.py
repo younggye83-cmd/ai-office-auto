@@ -37,6 +37,7 @@ import json
 import re
 import struct
 import sys
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,7 +85,22 @@ LINKS_DISCLOSURE = (
 )
 INSTAGRAM_URL = "https://www.instagram.com/salrimnote7/"
 THREADS_URL = "https://www.threads.com/@salrimnote7"
+PINTEREST_URL = "https://www.pinterest.com/salrimnote7/"
 SNS_PROFILE_URL = INSTAGRAM_URL
+# ── 퍼널(링크 유입) 운영 상수 ────────────────────────────────────────────────
+# 링크 허브: 최신 featured 포함 최신 10편은 항상 펼치고, 나머지 이전 글은 <details>로 접는다.
+LINKS_LATEST_VISIBLE = 10
+# 글 수가 이 값 이상이 되면 링크 허브가 카테고리 3탭(최신 / 난방·가전 / 살림)으로 자동 전환된다.
+LINKS_TABS_THRESHOLD = 30
+LINKS_TAB_DEFS = (("all", "최신"), ("heating", "난방·가전"), ("living", "살림"))
+LINKS_HEATING_KEYWORDS = (
+    "난방", "히터", "온풍", "전기요", "전기매트", "난로", "가습", "제습", "건조",
+    "선풍", "에어컨", "커튼", "단열", "뽁뽁이", "결로", "동파", "핫팩", "손난로", "보일러",
+)
+# 제휴 파트너(URL 호스트로 판별 — 제휴 URL 문자열은 절대 변형하지 않는다)
+PARTNER_LABELS = {"coupang": "쿠팡", "ohou": "오늘의집"}
+CTA_BUTTON_LABEL = "최저가 및 상세 스펙 확인하기"
+MID_CTA_HEADING_HINTS = ("한눈에", "비교", "가격대")
 
 CSS = """
 :root {
@@ -214,6 +230,40 @@ main { padding: 18px 0 10px; }
 .links ul { margin: 0; padding-left: 1.2em; }
 .links li { margin: 4px 0; }
 .links a { font-weight: 600; }
+/* 글 페이지 버튼형 제휴 CTA (본문 50% 지점 + 최하단) */
+.link-btn {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-height: 56px; padding: 12px 16px; border-radius: 12px;
+  background: var(--accent); color: #ffffff; text-align: center;
+  font-weight: 700; font-size: 0.98rem; line-height: 1.4; text-decoration: none;
+}
+.link-btn .link-btn-name { display: block; }
+.link-btn .link-btn-sub { display: block; font-weight: 500; font-size: 0.8rem; opacity: 0.92; }
+.link-btn:hover { filter: brightness(1.06); }
+.post-cta {
+  margin: 20px 0 10px; padding: 10px; border: 2px solid var(--accent);
+  border-radius: 14px; background: var(--card); scroll-margin-top: 12px;
+}
+.post-cta + .post-cta { margin-top: 10px; }
+.post-cta-btn { min-height: 60px; }
+.post-cta .link-btn-name { font-size: 0.88rem; font-weight: 600; line-height: 1.4; }
+.post-cta .post-cta-action { display: block; font-size: 1.04rem; font-weight: 800; letter-spacing: -0.01em; }
+.post-hub-link {
+  margin: 16px 0 0; padding: 13px 14px; border-radius: 12px;
+  background: var(--notice); border: 1px solid var(--line); text-align: center;
+}
+.post-hub-link p { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+.post-hub-btn {
+  display: inline-block; min-height: 44px; padding: 10px 16px; border-radius: 10px;
+  border: 1px solid var(--accent); color: var(--accent);
+  font-weight: 800; font-size: 0.92rem; text-decoration: none; line-height: 1.5;
+}
+.post-hub-btn:hover { background: var(--accent-soft); }
+.partner-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--notice); color: var(--muted);
+  font-weight: 700; font-size: 0.75rem; line-height: 1.4; white-space: nowrap;
+}
 .disclosure {
   margin: 0 0 18px; padding: 10px 12px; border-radius: 8px;
   background: var(--notice); color: var(--muted);
@@ -640,20 +690,136 @@ def has_affiliate_links(post: dict) -> bool:
     return bool(valid_affiliate_links(post))
 
 
-def render_links(post: dict) -> str:
-    rows = valid_affiliate_links(post)
-    if not rows:
+def partner_for_url(url: str) -> str:
+    """제휴 URL의 호스트로 파트너를 판별한다(URL 문자열은 건드리지 않는다)."""
+    host = ""
+    try:
+        host = (urllib.parse.urlparse(str(url or "").strip()).hostname or "").lower()
+    except ValueError:
+        host = ""
+    if host == "link.coupang.com" or host.endswith(".coupang.com"):
+        return "coupang"
+    if host == "ozip.me" or host.endswith(".ozip.me"):
+        return "ohou"
+    return ""
+
+
+def post_partners(post: dict) -> list[str]:
+    partners: list[str] = []
+    for link in valid_affiliate_links(post):
+        partner = partner_for_url(link["url"])
+        if partner and partner not in partners:
+            partners.append(partner)
+    return partners
+
+
+def partner_badge_html(partner: str) -> str:
+    label = PARTNER_LABELS.get(partner, "")
+    if not label:
         return ""
-    items = [
-        f'<li><a href="{html.escape(link["url"], quote=True)}" target="_blank" '
-        f'rel="sponsored nofollow noopener noreferrer">{html.escape(link["label"])}</a></li>'
-        for link in rows
-    ]
-    return (
-        '<section class="links" aria-label="제휴 링크">\n'
-        "  <h3>제휴 링크</h3>\n"
-        "  <ul>\n    " + "\n    ".join(items) + "\n  </ul>\n"
-        "</section>"
+    return f'<span class="partner-badge partner-badge-{html.escape(partner, quote=True)}">[{html.escape(label)}]</span>'
+
+
+def links_anchor_id(post: dict) -> str:
+    """링크 허브 카드 앵커: #day-N (일차가 없으면 글 ID)."""
+    try:
+        day = int(post.get("day") or 0)
+    except (TypeError, ValueError):
+        day = 0
+    return f"day-{day}" if day else safe_anchor(post.get("id") or "")
+
+
+def links_category_for(post: dict) -> str:
+    """30편 이상 탭 전환용 카테고리(heating | living). 글의 links_category가 있으면 우선한다."""
+    explicit = str(post.get("links_category") or "").strip().lower()
+    if explicit in ("heating", "living"):
+        return explicit
+    text = " ".join(str(post.get(key) or "") for key in ("title", "topic"))
+    return "heating" if any(word in text for word in LINKS_HEATING_KEYWORDS) else "living"
+
+
+def render_post_cta(post: dict, surface: str) -> str:
+    """글 페이지 버튼형 제휴 CTA (surface: post_mid | post_bottom).
+
+    대가성 고지 문구는 버튼 안에 넣지 않는다(글 h1 아래 지정 고지 1회가 원문 그대로 유지).
+    href 는 queue/posts.json 의 affiliate_links[0].url 문자열을 한 글자도 바꾸지 않고 그대로 쓴다.
+    """
+    links = valid_affiliate_links(post)
+    if not links:
+        return ""
+    post_id = safe_anchor(post.get("id") or "")
+    cls = "post-cta post-cta-mid" if surface == "post_mid" else "post-cta post-cta-bottom"
+    lines = [f'<section class="{cls}" aria-label="제휴 상품 최저가 확인">']
+    for link in links:
+        partner = partner_for_url(link["url"]) or "coupang"
+        name, sub = split_affiliate_label(link["label"])
+        see = f"{PARTNER_LABELS.get(partner, '판매처')}에서 보기"
+        sub_line = sub if sub.startswith(see) else (see + (f" · {sub}" if sub else ""))
+        lines += [
+            f'  <a class="link-btn post-cta-btn" href="{html.escape(link["url"], quote=True)}" target="_blank" '
+            f'rel="sponsored nofollow noopener noreferrer" data-partner="{html.escape(partner, quote=True)}" '
+            f'data-post-id="{html.escape(post_id, quote=True)}" data-surface="{html.escape(surface, quote=True)}">',
+            f'    <span class="link-btn-name">{html.escape(name)}</span>',
+            f'    <span class="post-cta-action">{html.escape(CTA_BUTTON_LABEL)}</span>',
+            f'    <span class="link-btn-sub">{html.escape(sub_line)}</span>',
+            "  </a>",
+        ]
+    lines.append("</section>")
+    return "\n".join(lines)
+
+
+def _strip_tags(fragment: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fragment)).strip()
+
+
+def insert_post_mid_cta(body_html: str, cta_html: str) -> str:
+    """본문 HTML의 핵심 비교표 절('한눈에/비교/가격대' h2) 직후에 중간 CTA를 끼운다.
+
+    해당 절이 없으면 h2 경계 중 본문 50%에 가장 가까운 곳에 넣는다.
+    도입부 앞과 마지막 절 뒤(하단 CTA 자리)에는 넣지 않는다.
+    """
+    if not cta_html or not body_html:
+        return body_html
+    parts = re.split(r"(?=<h2>)", body_html)
+    if len(parts) < 2:
+        return body_html + "\n" + cta_html
+    lengths = [len(_strip_tags(part)) for part in parts]
+    total = max(sum(lengths), 1)
+    cum = 0
+    candidates: list[tuple[int, float, bool]] = []
+    for index, part in enumerate(parts):
+        cum += lengths[index]
+        if index == 0 or index == len(parts) - 1:
+            continue
+        match = re.match(r"<h2>(.*?)</h2>", part, re.S)
+        heading = _strip_tags(match.group(1)) if match else ""
+        is_compare = any(hint in heading for hint in MID_CTA_HEADING_HINTS) and not any(
+            skip in heading for skip in ("함께 보면", "다른 ", "관련")
+        )
+        candidates.append((index, cum / total, is_compare))
+    if not candidates:
+        return body_html + "\n" + cta_html
+    compare_candidates = [c for c in candidates if c[2]]
+    if compare_candidates:
+        # 핵심 비교표 절보다 앞에는 넣지 않고, 그 뒤 경계 중 본문 50%에 가장 가까운 곳에 넣는다.
+        first_compare = min(c[0] for c in compare_candidates)
+        pool = [c for c in candidates if c[0] >= first_compare]
+    else:
+        pool = candidates
+    chosen_index = min(pool, key=lambda c: abs(c[1] - 0.5))[0]
+    merged = parts[: chosen_index + 1] + [cta_html] + parts[chosen_index + 1 :]
+    return "\n".join(merged)
+
+
+def render_post_hub_link() -> str:
+    """글 하단 → 추천템 모아보기(links.html). ?src= 는 추적 스크립트가 붙인다."""
+    return "\n".join(
+        [
+            '<section class="post-hub-link" aria-label="추천템 모아보기">',
+            "  <p>💡 다른 추천템과 전체 비교표가 궁금하다면?</p>",
+            '  <a class="post-hub-btn" href="../links.html" data-src-link>추천템 모아보기</a>',
+            "</section>",
+        ]
     )
 
 
@@ -743,54 +909,67 @@ def build_head_meta(
 
 LINKS_CSS = """
 /* links.html 전용 — 모바일 우선 링크 허브 (바깥 style.css 변수·폰트를 그대로 사용) */
-.links-main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
-.links-profile { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; text-align: left; }
+.links-main { max-width: 520px; margin: 0 auto; padding: 8px 14px 32px; }
+.links-profile { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; text-align: left; }
 .links-avatar {
-  width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+  width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
   display: block; margin: 0; flex: none; background: var(--notice);
 }
 .links-profile-text { min-width: 0; }
-.links-name { margin: 0; font-size: 1.2rem; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
-.links-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.links-name { margin: 0; font-size: 1.05rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; }
+.links-sub { margin: 1px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+/* 대가성 지정 문구 2줄 — 원문 그대로, 12px(0.75rem) 하한 */
 .links-disclosure {
-  margin: 0 0 12px; padding: 8px 10px; border-radius: 10px;
-  background: var(--notice); color: var(--muted);
-  font-size: 0.74rem; line-height: 1.5; text-align: left;
+  margin: 0 0 10px; padding: 6px 9px; border-radius: 10px;
+  background: var(--notice); color: var(--text);
+  font-size: 0.75rem; line-height: 1.45; text-align: left;
 }
 .links-featured {
   background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
-  padding: 12px 12px 8px; margin: 0 0 18px;
+  padding: 10px 10px 6px; margin: 0 0 12px; scroll-margin-top: 10px;
 }
 .link-btn-featured {
-  min-height: 64px; padding: 15px 16px; font-size: 1.06rem;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+  min-height: 56px; padding: 10px 14px; font-size: 1rem;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.2);
 }
-.links-featured-title { margin: 12px 2px 0; font-size: 1.02rem; line-height: 1.45; letter-spacing: -0.01em; }
+.links-featured-title { margin: 8px 2px 0; font-size: 0.98rem; line-height: 1.4; letter-spacing: -0.01em; }
 .links-featured-title a { color: var(--text); text-decoration: none; }
 .links-featured-title a:hover { color: var(--accent); }
 .links-featured-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  margin: 6px 2px 0; font-size: 0.76rem; color: var(--muted);
+  margin: 4px 2px 0; font-size: 0.75rem; color: var(--muted);
 }
 .links-featured .link-sub { margin-top: 4px; }
-.links-list { display: grid; gap: 14px; }
+.links-list { display: grid; gap: 12px; }
 .link-card {
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  padding: 14px 14px 12px;
+  padding: 12px 12px 10px; scroll-margin-top: 10px;
 }
+.link-card[hidden], .links-featured[hidden] { display: none; }
 .link-card-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  font-size: 0.76rem; color: var(--muted);
+  font-size: 0.75rem; color: var(--muted);
 }
 .link-badge {
   display: inline-block; padding: 1px 8px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent);
-  font-weight: 700; font-size: 0.74rem;
+  font-weight: 700; font-size: 0.75rem;
 }
-.link-card-title { margin: 8px 0 10px; font-size: 1rem; line-height: 1.45; letter-spacing: -0.01em; }
+.partner-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--notice); color: var(--text);
+  font-weight: 700; font-size: 0.75rem; line-height: 1.4; white-space: nowrap;
+}
+.partner-badge-coupang { border-color: #e07a52; color: #b4491f; }
+.partner-badge-ohou { border-color: #2fa3a3; color: #0f6f6f; }
+@media (prefers-color-scheme: dark) {
+  .partner-badge-coupang { border-color: #ff9a6b; color: #ffb894; }
+  .partner-badge-ohou { border-color: #5fd0d0; color: #8fe3e3; }
+}
+.link-card-title { margin: 6px 0 8px; font-size: 1rem; line-height: 1.42; letter-spacing: -0.01em; }
 .link-btn {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  min-height: 56px; padding: 13px 16px; border-radius: 12px;
+  min-height: 56px; padding: 12px 16px; border-radius: 12px;
   background: var(--accent); color: #ffffff; text-align: center;
   font-weight: 700; font-size: 0.98rem; line-height: 1.4; text-decoration: none;
 }
@@ -799,23 +978,52 @@ LINKS_CSS = """
 .link-btn-sub { display: block; font-weight: 500; font-size: 0.8rem; opacity: 0.92; }
 .link-btn:hover { filter: brightness(1.06); }
 .link-sub {
-  display: block; margin-top: 8px; padding: 9px 8px;
+  display: block; margin-top: 6px; padding: 8px; min-height: 44px;
   text-align: center; font-size: 0.86rem; font-weight: 700;
   color: var(--muted); text-decoration: none; border-radius: 10px;
+  line-height: 1.5;
 }
 .link-sub:hover { color: var(--accent); background: var(--notice); }
-.links-footer { margin: 22px 0 0; display: grid; gap: 10px; }
-.links-social { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* 이전 글 접기 (<details>) */
+.links-more { margin: 14px 0 0; }
+.links-more summary {
+  display: block; padding: 12px 14px; min-height: 44px; cursor: pointer;
+  list-style: none; text-align: center;
+  border: 1px dashed var(--accent); border-radius: 12px;
+  background: var(--accent-soft); color: var(--accent);
+  font-weight: 800; font-size: 0.9rem; line-height: 1.5;
+}
+.links-more summary::-webkit-details-marker { display: none; }
+.links-more summary::after { content: " ▾"; }
+.links-more[open] summary::after { content: " ▴"; }
+.links-more .links-list { margin-top: 12px; }
+/* #day-N 해시로 진입했을 때 잠시 강조 */
+.hash-highlight { animation: linksHashPulse 2.4s ease-out 1; }
+@keyframes linksHashPulse {
+  0%, 55% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+}
+/* 30편 이상일 때만 렌더되는 카테고리 3탭 */
+.links-tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+.links-tab {
+  flex: 1 1 0; min-height: 44px; padding: 8px 6px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+}
+.links-tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.links-footer { margin: 18px 0 0; display: grid; gap: 10px; }
+.links-social { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .links-social a {
-  display: block; padding: 12px 8px; border-radius: 12px;
+  display: block; padding: 10px 4px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--card);
   color: var(--text); text-decoration: none;
-  text-align: center; font-weight: 700; font-size: 0.86rem; line-height: 1.4;
+  text-align: center; font-weight: 700; font-size: 0.82rem; line-height: 1.4;
 }
 .links-social a:hover { color: var(--accent); border-color: var(--accent); }
+.links-social .links-social-handle { display: block; font-weight: 500; font-size: 0.7rem; color: var(--muted); }
 .links-legal {
-  margin: 22px 0 0; color: var(--muted);
-  font-size: 0.74rem; line-height: 1.6; text-align: center;
+  margin: 18px 0 0; color: var(--muted);
+  font-size: 0.75rem; line-height: 1.6; text-align: center;
 }
 .links-legal a { color: var(--muted); }
 @media (max-width: 360px) {
@@ -827,6 +1035,7 @@ LINKS_CSS = """
 def render_nav(prefix: str, current: str) -> str:
     items = [
         ("home", f"{prefix}index.html", "홈"),
+        ("links", f"{prefix}links.html", "추천템 모아보기"),
         ("about", f"{prefix}about.html", "소개"),
         ("privacy", f"{prefix}privacy.html", "개인정보처리방침"),
         ("contact", f"{prefix}contact.html", "문의"),
@@ -834,7 +1043,9 @@ def render_nav(prefix: str, current: str) -> str:
     anchors = []
     for key, href, label in items:
         attr = ' aria-current="page"' if key == current else ""
-        anchors.append(f'<a href="{href}"{attr}>{html.escape(label)}</a>')
+        # 내부 링크(links.html)에는 ?src= 채널을 붙일 수 있게 표시해 둔다(추적 스크립트가 처리)
+        src_attr = " data-src-link" if key == "links" else ""
+        anchors.append(f'<a href="{href}"{attr}{src_attr}>{html.escape(label)}</a>')
     return '<nav class="site-nav" aria-label="사이트 메뉴">' + "".join(anchors) + "</nav>"
 
 
@@ -873,6 +1084,7 @@ def render_document(
     body_html: str,
     post_count: int,
     footer_year: str,
+    extra_body_end: str = "",
 ) -> str:
     head_meta = build_head_meta(
         title_tag=title_tag,
@@ -914,6 +1126,7 @@ def render_document(
             "  </div>",
             "</main>",
             render_footer(post_count, nav_prefix, site_title, footer_year),
+            extra_body_end,
             "</body>",
             "</html>",
             "",
@@ -1154,7 +1367,10 @@ def render_post_page(
     images = normalize_images(post.get("images"), out_dir)
     hero_html, gallery_html = render_images(images, eager_first=True, src_prefix="../")
     body_html = render_markdown(str(post.get("blog_markdown") or ""))
-    links_html = render_links(post)
+    # 핵심 비교표 직후(본문 약 50% 지점) 버튼형 제휴 CTA
+    body_html = insert_post_mid_cta(body_html, render_post_cta(post, "post_mid"))
+    bottom_cta_html = render_post_cta(post, "post_bottom")
+    hub_link_html = render_post_hub_link()
     disclosure_html = render_disclosure(post)
     related_html = render_related(post, visible, out_dir)
 
@@ -1171,8 +1387,9 @@ def render_post_page(
     article_sections.append(f'  <div class="post-body">\n{body_html}\n  </div>')
     if gallery_html:
         article_sections.append(gallery_html)
-    if links_html:
-        article_sections.append(links_html)
+    if bottom_cta_html:
+        article_sections.append(bottom_cta_html)
+    article_sections.append(hub_link_html)
     article_sections.append("</article>")
     if related_html:
         article_sections.append(related_html)
@@ -1198,6 +1415,7 @@ def render_post_page(
         body_html=body,
         post_count=post_count,
         footer_year=footer_year,
+        extra_body_end=render_affiliate_tracking_script(),
     )
 
 
@@ -1326,12 +1544,14 @@ def links_sorted_posts(visible: list[dict]) -> list[dict]:
     return sorted(visible, key=sort_key, reverse=True)
 
 
-def render_links_card(post: dict) -> str:
+def render_links_card(post: dict, *, include_cat: bool = False) -> str:
     """글 한 편 = 카드 한 장. 제휴 링크가 있으면 상품 바로가기 버튼 + 비교표 링크."""
     post_id = safe_anchor(post.get("id") or "")
     title = post_title(post)
     date_value = post_display_date(post)
     category = str(post.get("category") or "").strip()
+    anchor = links_anchor_id(post)
+    partners = post_partners(post)
     try:
         day = int(post.get("day") or 0)
     except (TypeError, ValueError):
@@ -1340,6 +1560,8 @@ def render_links_card(post: dict) -> str:
     meta_bits = []
     if day:
         meta_bits.append(f'<span class="link-badge">{day}일차</span>')
+    for partner in partners:
+        meta_bits.append(partner_badge_html(partner))
     if date_value:
         meta_bits.append(
             f'<time datetime="{html.escape(date_value, quote=True)}">{format_date(date_value)}</time>'
@@ -1347,27 +1569,39 @@ def render_links_card(post: dict) -> str:
     if category:
         meta_bits.append(f"<span>{html.escape(category)}</span>")
 
+    card_attrs = [
+        f'id="{html.escape(anchor, quote=True)}"',
+        'class="link-card"',
+        f'data-post-id="{html.escape(post_id, quote=True)}"',
+        f'data-partner="{html.escape(partners[0] if partners else "", quote=True)}"',
+    ]
+    if include_cat:
+        card_attrs.append(f'data-cat="{links_category_for(post)}"')
+
     links = valid_affiliate_links(post)
     parts = [
-        '<article class="link-card">',
+        f'<article {" ".join(card_attrs)}>',
         f'  <div class="link-card-meta">{"".join(meta_bits)}</div>',
         f'  <h2 class="link-card-title">{html.escape(title)}</h2>',
     ]
     if links:
         for link in links:
+            partner = partner_for_url(link["url"])
             name, sub = split_affiliate_label(link["label"])
             sub_html = f'<span class="link-btn-sub">{html.escape(sub)}</span>' if sub else ""
             parts.append(
                 f'  <a class="link-btn" href="{html.escape(link["url"], quote=True)}" '
-                f'target="_blank" rel="sponsored noopener noreferrer">'
+                f'target="_blank" rel="sponsored noopener noreferrer" '
+                f'data-partner="{html.escape(partner, quote=True)}" '
+                f'data-post-id="{html.escape(post_id, quote=True)}" data-surface="links_card">'
                 f'<span class="link-btn-name">{html.escape(name)}</span>{sub_html}</a>'
             )
         parts.append(
-            f'  <a class="link-sub" href="posts/{post_id}.html">비교표 보기 (글 전문)</a>'
+            f'  <a class="link-sub" href="posts/{post_id}.html" data-src-link>비교표 보기 (글 전문)</a>'
         )
     else:
         parts.append(
-            f'  <a class="link-btn" href="posts/{post_id}.html" '
+            f'  <a class="link-btn" href="posts/{post_id}.html" data-src-link '
             f'aria-label="{html.escape(title)} 전체 비교표 보기">'
             '<span class="link-btn-name">전체 비교표 보기</span></a>'
         )
@@ -1381,7 +1615,7 @@ def render_links_disclosure() -> str:
     return '<p class="links-disclosure">' + "<br>\n".join(lines) + "</p>"
 
 
-def render_links_featured(post: dict) -> str:
+def render_links_featured(post: dict, *, include_cat: bool = False) -> str:
     """links.html 최상단 CTA — 최신 상품 큰 버튼 → 글 제목 → 비교표 링크."""
     links = valid_affiliate_links(post)
     if not links:
@@ -1389,6 +1623,8 @@ def render_links_featured(post: dict) -> str:
     post_id = safe_anchor(post.get("id") or "")
     title = post_title(post)
     date_value = post_display_date(post)
+    anchor = links_anchor_id(post)
+    partners = post_partners(post)
     try:
         day = int(post.get("day") or 0)
     except (TypeError, ValueError):
@@ -1396,27 +1632,39 @@ def render_links_featured(post: dict) -> str:
     meta_bits = []
     if day:
         meta_bits.append(f'<span class="link-badge">{day}일차 최신</span>')
+    for partner in partners:
+        meta_bits.append(partner_badge_html(partner))
     if date_value:
         meta_bits.append(
             f'<time datetime="{html.escape(date_value, quote=True)}">{format_date(date_value)}</time>'
         )
-    parts = ['<section class="links-featured" aria-label="최신 상품 바로가기">']
+    section_attrs = [
+        f'id="{html.escape(anchor, quote=True)}"',
+        'class="links-featured"',
+        f'data-post-id="{html.escape(post_id, quote=True)}"',
+        f'data-partner="{html.escape(partners[0] if partners else "", quote=True)}"',
+    ]
+    if include_cat:
+        section_attrs.append(f'data-cat="{links_category_for(post)}"')
+    parts = [f'<section {" ".join(section_attrs)} aria-label="최신 상품 바로가기">']
     # ① 최신 상품 큰 버튼 (첫 화면에서 스크롤 없이 바로 탭)
     name, sub = split_affiliate_label(links[0]["label"])
     sub_html = f'<span class="link-btn-sub">{html.escape(sub)}</span>' if sub else ""
     parts.append(
         f'  <a class="link-btn link-btn-featured" href="{html.escape(links[0]["url"], quote=True)}" '
-        'target="_blank" rel="sponsored noopener noreferrer">'
+        f'target="_blank" rel="sponsored noopener noreferrer" '
+        f'data-partner="{html.escape(partner_for_url(links[0]["url"]), quote=True)}" '
+        f'data-post-id="{html.escape(post_id, quote=True)}" data-surface="links_featured">'
         f'<span class="link-btn-name">{html.escape(name)}</span>{sub_html}</a>'
     )
-    # ② 글 제목 · ③ 비교표 링크
+    # ② 글 제목 · ③ 비교표 링크 — 내부 링크에는 ?src= 채널이 자동으로 붙는다
     parts.append(
-        f'  <h2 class="links-featured-title"><a href="posts/{post_id}.html">{html.escape(title)}</a></h2>'
+        f'  <h2 class="links-featured-title"><a href="posts/{post_id}.html" data-src-link>{html.escape(title)}</a></h2>'
     )
     if meta_bits:
         parts.append(f'  <p class="links-featured-meta">{"".join(meta_bits)}</p>')
     parts.append(
-        f'  <a class="link-sub" href="posts/{post_id}.html">전체 비교표 보기 (글 전문)</a>'
+        f'  <a class="link-sub" href="posts/{post_id}.html" data-src-link>전체 비교표 보기 (글 전문)</a>'
     )
     # 한 글에 제휴 링크가 여러 개면 나머지는 일반 버튼으로 아래에 이어 붙인다.
     for link in links[1:]:
@@ -1424,20 +1672,49 @@ def render_links_featured(post: dict) -> str:
         sub_html = f'<span class="link-btn-sub">{html.escape(sub)}</span>' if sub else ""
         parts.append(
             f'  <a class="link-btn" href="{html.escape(link["url"], quote=True)}" '
-            'target="_blank" rel="sponsored noopener noreferrer">'
+            f'target="_blank" rel="sponsored noopener noreferrer" '
+            f'data-partner="{html.escape(partner_for_url(link["url"]), quote=True)}" '
+            f'data-post-id="{html.escape(post_id, quote=True)}" data-surface="links_featured">'
             f'<span class="link-btn-name">{html.escape(name)}</span>{sub_html}</a>'
         )
     parts.append("</section>")
     return "\n".join(parts)
 
 
+def render_links_tabs() -> str:
+    """30편 이상일 때만 렌더되는 카테고리 3탭(최신 / 난방·가전 / 살림)."""
+    buttons = []
+    for key, label in LINKS_TAB_DEFS:
+        selected = "true" if key == "all" else "false"
+        buttons.append(
+            f'  <button type="button" class="links-tab" role="tab" data-tab="{key}" '
+            f'aria-selected="{selected}">{html.escape(label)}</button>'
+        )
+    return '<div class="links-tabs" role="tablist" aria-label="카테고리">\n' + "\n".join(buttons) + "\n</div>"
+
+
 def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
     ordered = links_sorted_posts(visible)
+    # 글 30편 도달 시 자동 3탭 전환, 그 전까지는 탭 0개(단일 스크롤)
+    use_tabs = len(ordered) >= LINKS_TABS_THRESHOLD
     featured = next((post for post in ordered if valid_affiliate_links(post)), None)
-    rest = [post for post in ordered if post is not featured]
-    cards = "\n".join(render_links_card(post) for post in rest)
-    if not cards and not featured:
-        cards = (
+    if use_tabs:
+        latest_posts = list(ordered)
+        older_posts: list[dict] = []
+    else:
+        latest_posts = list(ordered[:LINKS_LATEST_VISIBLE])
+        if featured is not None and featured not in latest_posts:
+            latest_posts = [featured] + latest_posts[: max(LINKS_LATEST_VISIBLE - 1, 0)]
+        older_posts = ordered[LINKS_LATEST_VISIBLE:]
+
+    visible_cards = "\n".join(
+        render_links_card(post, include_cat=use_tabs) for post in latest_posts if post is not featured
+    )
+    older_cards = "\n".join(
+        render_links_card(post, include_cat=use_tabs) for post in older_posts
+    )
+    if not visible_cards and not older_cards and not featured:
+        visible_cards = (
             '<article class="link-card">\n'
             '  <h2 class="link-card-title">아직 공개된 글이 없어요</h2>\n'
             '  <a class="link-btn" href="index.html"><span class="link-btn-name">블로그 홈으로</span></a>\n'
@@ -1445,7 +1722,7 @@ def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
         )
     parts = [
         '<header class="links-profile">',
-        f'  <img class="links-avatar" src="{brand_icon}" alt="" width="52" height="52">',
+        f'  <img class="links-avatar" src="{brand_icon}" alt="" width="36" height="36">',
         '  <div class="links-profile-text">',
         f'    <h1 class="links-name">{html.escape(LINKS_PROFILE_NAME)}</h1>',
         f'    <p class="links-sub">{html.escape(LINKS_PROFILE_SUB)}</p>',
@@ -1453,20 +1730,41 @@ def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
         "</header>",
         render_links_disclosure(),
     ]
+    if use_tabs:
+        parts.append(render_links_tabs())
     if featured:
-        parts.append(render_links_featured(featured))
-    if cards:
+        parts.append(render_links_featured(featured, include_cat=use_tabs))
+    if visible_cards:
         parts += [
             '<section class="links-list" aria-label="글별 바로가기">',
-            cards,
+            visible_cards,
             "</section>",
+        ]
+    if older_cards:
+        days_bits = []
+        for post in older_posts:
+            try:
+                day = int(post.get("day") or 0)
+            except (TypeError, ValueError):
+                day = 0
+            if day and f"{day}일차" not in days_bits:
+                days_bits.append(f"{day}일차")
+        summary = f"이전 글 더보기 ({len(older_posts)}편" + (" · " + "·".join(days_bits) if days_bits else "") + ")"
+        parts += [
+            '<details class="links-more">',
+            f"  <summary>{html.escape(summary)}</summary>",
+            '  <section class="links-list" aria-label="이전 글 바로가기">',
+            older_cards,
+            "  </section>",
+            "</details>",
         ]
     parts += [
         '<nav class="links-footer" aria-label="채널 바로가기">',
         '  <a class="link-btn" href="index.html"><span class="link-btn-name">전체 블로그 글 보기</span></a>',
         '  <div class="links-social">',
-        f'    <a href="{html.escape(INSTAGRAM_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Instagram @salrimnote7</a>',
-        f'    <a href="{html.escape(THREADS_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Threads @salrimnote7</a>',
+        f'    <a href="{html.escape(INSTAGRAM_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Instagram<span class="links-social-handle">@salrimnote7</span></a>',
+        f'    <a href="{html.escape(THREADS_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Threads<span class="links-social-handle">@salrimnote7</span></a>',
+        f'    <a href="{html.escape(PINTEREST_URL, quote=True)}" target="_blank" rel="noopener noreferrer">Pinterest<span class="links-social-handle">@salrimnote7</span></a>',
         "  </div>",
         "</nav>",
         render_links_disclosure(),
@@ -1475,64 +1773,118 @@ def render_links_body(visible: list[dict], *, brand_icon: str) -> str:
     return "\n".join(parts)
 
 
-def render_links_tracking_script() -> str:
-    """links.html 채널(?src=) 판별 + .link-btn 클릭 시 GA4 affiliate_click 이벤트 전송.
+def render_affiliate_tracking_script() -> str:
+    """링크 허브(links.html) + 글 페이지(posts/*.html) 공용 추적 스크립트.
 
-    제휴 URL(href)은 절대 변형하지 않고, 클릭 시점에 platform·product·channel만 전송한다.
-    채널은 URL 쿼리 ?src=instagram|threads|pinterest 에서 읽고(없으면 sessionStorage 유지,
-    둘 다 없으면 'direct'). platform 은 link.coupang.com → 'coupang', ozip.me → 'ohou', 그 외 'blog'.
+    - GA4 affiliate_click 4파라미터: partner(coupang|ohou) · post_id · src · surface
+      (links_featured | links_card | post_mid | post_bottom), transport_type: 'beacon'
+    - ?src= 우선순위: URL ?src= → sessionStorage → document.referrer → direct
+    - 내부 링크(a[data-src-link]) href 에 ?src= 채널을 붙여 글 페이지로 넘어가도 채널이 유지된다.
+    - links.html: #day-N 해시 진입 시 (접힌 <details> 는 펼친 뒤) 자동 스크롤 + 잠깐 강조.
+    - 30편 이상일 때만 렌더되는 카테고리 탭 토글.
+    제휴 URL(href)은 절대 변형하지 않는다.
     """
     return r"""<script>
 (function () {
-  var ALLOWED_CHANNELS = ['instagram', 'threads', 'pinterest'];
+  var ALLOWED = ['instagram', 'threads', 'pinterest', 'blog', 'direct'];
   var STORAGE_KEY = 'salrim_src';
 
-  function normalizeChannel(value) {
+  function normalize(value) {
     value = String(value || '').trim().toLowerCase();
-    return ALLOWED_CHANNELS.indexOf(value) >= 0 ? value : '';
+    return ALLOWED.indexOf(value) >= 0 ? value : '';
   }
 
-  var channel = normalizeChannel(new URLSearchParams(window.location.search).get('src'));
-  if (channel) {
-    try { window.sessionStorage.setItem(STORAGE_KEY, channel); } catch (e) {}
+  var src = normalize(new URLSearchParams(window.location.search).get('src'));
+  if (src) {
+    try { window.sessionStorage.setItem(STORAGE_KEY, src); } catch (e) {}
   } else {
-    try { channel = normalizeChannel(window.sessionStorage.getItem(STORAGE_KEY)); } catch (e) { channel = ''; }
+    try { src = normalize(window.sessionStorage.getItem(STORAGE_KEY)); } catch (e) { src = ''; }
   }
-  if (!channel) { channel = 'direct'; }
+  if (!src) {
+    var host = '';
+    try { host = new URL(document.referrer || '', window.location.href).hostname.toLowerCase(); } catch (e) { host = ''; }
+    if (host && host !== window.location.hostname.toLowerCase()) {
+      if (host === 'instagram.com' || host.slice(-14) === '.instagram.com') { src = 'instagram'; }
+      else if (host === 'threads.com' || host.slice(-12) === '.threads.com' || host === 'threads.net' || host.slice(-12) === '.threads.net') { src = 'threads'; }
+      else if (host === 'pinterest.com' || host.slice(-14) === '.pinterest.com' || host.indexOf('pinterest.') >= 0) { src = 'pinterest'; }
+    }
+  }
+  if (!src) { src = 'direct'; }
+  try { window.sessionStorage.setItem(STORAGE_KEY, src); } catch (e) {}
 
-  function platformFor(href) {
+  function withSrc(href) {
+    if (!src || src === 'direct') { return href; }
+    var hashIdx = href.indexOf('#');
+    var base = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
+    var hash = hashIdx >= 0 ? href.slice(hashIdx) : '';
+    if (/([?&])src=/.test(base)) { return href; }
+    var sep = base.indexOf('?') >= 0 ? '&' : '?';
+    return base + sep + 'src=' + encodeURIComponent(src) + hash;
+  }
+
+  var srcLinks = document.querySelectorAll('a[data-src-link]');
+  for (var i = 0; i < srcLinks.length; i++) {
+    var raw = srcLinks[i].getAttribute('href');
+    if (raw && !/^https?:/i.test(raw)) { srcLinks[i].setAttribute('href', withSrc(raw)); }
+  }
+
+  function partnerFor(href) {
     try {
       var host = new URL(href, window.location.href).hostname.toLowerCase();
       if (host === 'link.coupang.com' || host.slice(-12) === '.coupang.com') { return 'coupang'; }
       if (host === 'ozip.me' || host.slice(-8) === '.ozip.me') { return 'ohou'; }
     } catch (e) {}
-    return 'blog';
+    return '';
   }
 
   document.addEventListener('click', function (event) {
     var el = event.target;
-    if (el && el.closest) {
-      el = el.closest('a.link-btn');
-    } else {
-      while (el && el !== document && !(el.tagName === 'A' && el.className.indexOf('link-btn') >= 0)) {
-        el = el.parentNode;
-      }
-    }
-    if (!el || el.tagName !== 'A' || el.className.indexOf('link-btn') < 0) { return; }
-    var nameEl = el.querySelector('.link-btn-name');
-    var product = (nameEl ? nameEl.textContent : el.textContent) || '';
-    product = product.replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (el && el.closest) { el = el.closest('a[data-surface]'); }
+    if (!el || el.tagName !== 'A') { return; }
+    var surface = el.getAttribute('data-surface') || '';
+    if (!surface) { return; }
     var payload = {
-      platform: platformFor(el.getAttribute('href') || ''),
-      product: product,
-      channel: channel
+      partner: el.getAttribute('data-partner') || partnerFor(el.getAttribute('href') || ''),
+      post_id: el.getAttribute('data-post-id') || '',
+      src: src,
+      surface: surface
     };
     if (typeof window.gtag === 'function') {
-      window.gtag('event', 'affiliate_click', payload);
+      window.gtag('event', 'affiliate_click', payload, { transport_type: 'beacon' });
     } else if (window.dataLayer && typeof window.dataLayer.push === 'function') {
-      window.dataLayer.push({ event: 'affiliate_click', platform: payload.platform, product: payload.product, channel: payload.channel });
+      payload.event = 'affiliate_click';
+      window.dataLayer.push(payload);
     }
   });
+
+  function openHashTarget() {
+    var id = '';
+    try { id = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (e) { id = ''; }
+    if (!id) { return; }
+    var target = document.getElementById(id);
+    if (!target) { return; }
+    var details = target.closest ? target.closest('details') : null;
+    if (details && !details.open) { details.open = true; }
+    target.classList.add('hash-highlight');
+    window.setTimeout(function () { target.classList.remove('hash-highlight'); }, 2400);
+    if (target.scrollIntoView) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
+  window.addEventListener('hashchange', openHashTarget);
+  openHashTarget();
+
+  var tabs = document.querySelectorAll('.links-tab');
+  function selectTab(name) {
+    for (var t = 0; t < tabs.length; t++) {
+      tabs[t].setAttribute('aria-selected', tabs[t].getAttribute('data-tab') === name ? 'true' : 'false');
+    }
+    var items = document.querySelectorAll('[data-cat]');
+    for (var k = 0; k < items.length; k++) {
+      items[k].hidden = !(name === 'all' || items[k].getAttribute('data-cat') === name);
+    }
+  }
+  for (var j = 0; j < tabs.length; j++) {
+    tabs[j].addEventListener('click', function () { selectTab(this.getAttribute('data-tab')); });
+  }
 })();
 </script>"""
 
@@ -1601,7 +1953,7 @@ def render_links_page(
             '<main class="links-main">',
             render_links_body(visible, brand_icon=BRAND_ICON_PATH),
             "</main>",
-            render_links_tracking_script(),
+            render_affiliate_tracking_script(),
             "</body>",
             "</html>",
             "",

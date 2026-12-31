@@ -13,7 +13,7 @@
   * 이미지가 2장 이상 → 캐러셀 포스트: 각 이미지 is_carousel_item=true 컨테이너 생성
     → media_type=CAROUSEL 컨테이너 생성 → media_publish
   * 공개 이미지 URL 은 {SITE_URL}/{img['src']} 로 조합합니다. (절대 URL 이미지는 그대로 사용)
-  * 캡션: 핵심 훅 + 포인트 요약 + "자세한 비교는 프로필 링크에서 확인하세요" + 관련 해시태그
+  * 캡션: 핵심 훅 + 포인트 요약 + 표준 CTA("👉 오늘 소개한 제품 최저가 보기·전체 비교표는 프로필 링크에서 확인하세요! (#dayN)") + 관련 해시태그
     + affiliate_links 에 실제 링크가 있을 때만 제휴 대가성 문구.
   * 성공 시 posts.json 에 ig_post_id / ig_published_at / ig_media_type 을 기록해 중복 발행을 막습니다.
 - --dry-run: 실제 API 호출과 posts.json 수정 없이 대상·이미지 URL·캡션·전송 payload 미리보기만 출력합니다.
@@ -44,7 +44,9 @@ DEFAULT_QUEUE_PATH = ROOT / "queue" / "posts.json"
 DEFAULT_API_BASE = "https://graph.facebook.com/v21.0"
 SITE_URL = "https://younggye83-cmd.github.io/ai-office-auto"
 CAPTION_LIMIT = 2200
-CALL_TO_ACTION = "자세한 비교는 프로필 링크에서 확인하세요"
+CALL_TO_ACTION = "👉 오늘 소개한 제품 최저가 보기·전체 비교표는 프로필 링크에서 확인하세요!"
+# 링크 허브(links.html) #day-N 앵커로 바로 안내하기 위해 일차(day)를 해시로 붙인다. (생 URL 0 유지)
+CALL_TO_ACTION_DAY_TEMPLATE = CALL_TO_ACTION + " (#day{day})"
 AFFILIATE_NOTICE = "※ 이 게시물은 제휴 활동의 일환으로 일정액의 수수료를 제공받을 수 있습니다."
 KST = timezone(timedelta(hours=9), "KST")
 PUBLIC_STATUSES = ("published", "ready")
@@ -257,6 +259,17 @@ def build_hashtags(post: dict) -> list[str]:
     return tags[:8]
 
 
+def build_call_to_action(post: dict) -> str:
+    """표준 CTA 문구 — 글 일차(day)가 있으면 #dayN 해시를 함께 붙인다(생 URL 0)."""
+    try:
+        day = int(post.get("day") or 0)
+    except (TypeError, ValueError):
+        day = 0
+    if day > 0:
+        return CALL_TO_ACTION_DAY_TEMPLATE.format(day=day)
+    return CALL_TO_ACTION
+
+
 def build_caption(post: dict) -> str:
     """트렌디한 짧은 캡션: 핵심 훅 + 포인트 요약 + 프로필 링크 안내 + 해시태그 (+ 제휴 고지)."""
     title = str(post.get("title") or post.get("topic") or "").strip()
@@ -297,7 +310,7 @@ def build_caption(post: dict) -> str:
     price_date = extract_price_date(post)
     if price_date:
         lines.append(f"가격·평점은 {price_date} 공개 관측가 기준이에요. 구매 전 다시 확인하세요.")
-    lines.append(CALL_TO_ACTION)
+    lines.append(build_call_to_action(post))
     tags = build_hashtags(post)
     if tags:
         lines.append(" ".join(tags))
