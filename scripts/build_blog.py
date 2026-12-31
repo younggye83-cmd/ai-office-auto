@@ -821,6 +821,19 @@ def read_image_size(path: Path) -> tuple[int, int] | None:
                     fp.seek(seg_len - 2, 1)
     except OSError:
         return None
+    # SVG(인라인 생성 그래프·플로우차트)는 viewBox·width/height 속성에서 크기를 읽는다.
+    if path.suffix.lower() == ".svg":
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")[:4000]
+            vb = re.search(r'viewBox="\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)\s*"', text)
+            if vb:
+                return int(float(vb.group(1))), int(float(vb.group(2)))
+            wm = re.search(r'<svg[^>]*\bwidth="([\d.]+)', text)
+            hm = re.search(r'<svg[^>]*\bheight="([\d.]+)', text)
+            if wm and hm:
+                return int(float(wm.group(1))), int(float(hm.group(1)))
+        except OSError:
+            return None
     return None
 
 
