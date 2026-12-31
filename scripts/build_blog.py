@@ -306,7 +306,7 @@ main { padding: 18px 0 10px; }
 }
 .comparison-table th, .comparison-table td {
   padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--line); text-align: center;
 }
 .comparison-table thead th {
   background: var(--notice); font-weight: 700; text-align: center; color: var(--text);

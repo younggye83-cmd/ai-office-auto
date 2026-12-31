@@ -196,12 +196,12 @@ main { padding: 18px 0 10px; }
 }
 .comparison-table th, .comparison-table td {
   padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--line); text-align: center;
 }
 .comparison-table thead th {
   background: var(--notice); font-weight: 700; text-align: center; color: var(--text);
 }
-.comparison-table thead th:first-child { text-align: left; }
+.comparison-table thead th:first-child { text-align: left; position: sticky; left: 0; z-index: 3; box-shadow: 1px 0 0 var(--line); }
 .comparison-table thead th:not(:first-child) { min-width: 100px; }
 .comparison-table tbody th[scope="row"], .comparison-table tbody td:first-child {
   position: sticky; left: 0; z-index: 2; background: var(--card);
