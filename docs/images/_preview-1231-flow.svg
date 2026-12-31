@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 646" width="800" height="646" role="img" aria-label="나에게 맞는 난방텐트는?">
+<rect width="800" height="646" fill="#ffffff"/>
+<style>text{font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;}</style>
+<text x="40" y="54" font-size="29" font-weight="700" fill="#0f172a">나에게 맞는 난방텐트는?</text>
+<rect x="34" y="96" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="145.0" r="20" fill="#2563eb"/>
+<text x="66" y="153.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="100" y="126" font-size="21" fill="#475569">예산 3만 원 이하?</text>
+<text x="100" y="162" font-size="26" font-weight="700" fill="#2563eb">→ 빈슨메시프 23,900원</text>
+<text x="100" y="184" font-size="17" fill="#64748b">원터치·가벼움·배송비 별도</text>
+<line x1="400.0" y1="197" x2="400.0" y2="220" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,216 409.0,216 400.0,227" fill="#94a3b8"/>
+<rect x="34" y="228" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="277.0" r="20" fill="#2563eb"/>
+<text x="66" y="285.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="100" y="258" font-size="21" fill="#475569">아이 방·환기 중요?</text>
+<text x="100" y="294" font-size="26" font-weight="700" fill="#2563eb">→ 베베데코 45,900원</text>
+<text x="100" y="316" font-size="17" fill="#64748b">레이스 창·3사이즈</text>
+<line x1="400.0" y1="329" x2="400.0" y2="352" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,348 409.0,348 400.0,359" fill="#94a3b8"/>
+<rect x="34" y="360" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="409.0" r="20" fill="#2563eb"/>
+<text x="66" y="417.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="100" y="390" font-size="21" fill="#475569">가족 침대 크기?</text>
+<text x="100" y="426" font-size="26" font-weight="700" fill="#2563eb">→ 따수미 패브릭 64,900원</text>
+<text x="100" y="448" font-size="17" fill="#64748b">6사이즈·프레임 조립</text>
+<line x1="400.0" y1="461" x2="400.0" y2="484" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,480 409.0,480 400.0,491" fill="#94a3b8"/>
+<rect x="34" y="492" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="541.0" r="20" fill="#2563eb"/>
+<text x="66" y="549.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="100" y="522" font-size="21" fill="#475569">최대 보온·사이즈 자유?</text>
+<text x="100" y="558" font-size="26" font-weight="700" fill="#2563eb">→ 따수미 시그니처 92,900원</text>
+<text x="100" y="580" font-size="17" fill="#64748b">리뷰 1,728건</text>
+<text x="40" y="626" font-size="17" fill="#64748b">2026-12-31 오늘의집 공개 관측가 기준</text>
+</svg>
