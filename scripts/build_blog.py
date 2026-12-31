@@ -909,37 +909,37 @@ def build_head_meta(
 
 LINKS_CSS = """
 /* links.html 전용 — 모바일 우선 링크 허브 (바깥 style.css 변수·폰트를 그대로 사용) */
-.links-main { max-width: 520px; margin: 0 auto; padding: 8px 14px 32px; }
-.links-profile { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; text-align: left; }
+.links-main { max-width: 520px; margin: 0 auto; padding: 4px 12px 32px; }
+.links-profile { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; text-align: left; }
 .links-avatar {
   width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
   display: block; margin: 0; flex: none; background: var(--notice);
 }
 .links-profile-text { min-width: 0; }
-.links-name { margin: 0; font-size: 1.05rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; }
-.links-sub { margin: 1px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.links-name { margin: 0; font-size: 1.02rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
+.links-sub { margin: 1px 0 0; color: var(--muted); font-size: 0.75rem; line-height: 1.3; }
 /* 대가성 지정 문구 2줄 — 원문 그대로, 12px(0.75rem) 하한 */
 .links-disclosure {
-  margin: 0 0 10px; padding: 6px 9px; border-radius: 10px;
+  margin: 0 0 8px; padding: 4px 8px; border-radius: 10px;
   background: var(--notice); color: var(--text);
-  font-size: 0.75rem; line-height: 1.45; text-align: left;
+  font-size: 0.75rem; line-height: 1.35; text-align: left;
 }
 .links-featured {
   background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
-  padding: 10px 10px 6px; margin: 0 0 12px; scroll-margin-top: 10px;
+  padding: 8px 8px 4px; margin: 0 0 10px; scroll-margin-top: 10px;
 }
 .link-btn-featured {
-  min-height: 56px; padding: 10px 14px; font-size: 1rem;
+  min-height: 56px; padding: 8px 12px; font-size: 0.95rem; line-height: 1.35;
   box-shadow: 0 3px 12px rgba(37, 99, 235, 0.2);
 }
-.links-featured-title { margin: 8px 2px 0; font-size: 0.98rem; line-height: 1.4; letter-spacing: -0.01em; }
+.links-featured-title { margin: 6px 2px 0; font-size: 0.95rem; line-height: 1.35; letter-spacing: -0.01em; }
 .links-featured-title a { color: var(--text); text-decoration: none; }
 .links-featured-title a:hover { color: var(--accent); }
 .links-featured-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  margin: 4px 2px 0; font-size: 0.75rem; color: var(--muted);
+  margin: 3px 2px 0; font-size: 0.75rem; color: var(--muted);
 }
-.links-featured .link-sub { margin-top: 4px; }
+.links-featured .link-sub { margin-top: 2px; padding: 5px 8px; min-height: 36px; font-size: 0.82rem; line-height: 1.4; }
 .links-list { display: grid; gap: 12px; }
 .link-card {
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
@@ -978,7 +978,7 @@ LINKS_CSS = """
 .link-btn-sub { display: block; font-weight: 500; font-size: 0.8rem; opacity: 0.92; }
 .link-btn:hover { filter: brightness(1.06); }
 .link-sub {
-  display: block; margin-top: 6px; padding: 8px; min-height: 44px;
+  display: block; margin-top: 6px; padding: 7px 8px; min-height: 40px;
   text-align: center; font-size: 0.86rem; font-weight: 700;
   color: var(--muted); text-decoration: none; border-radius: 10px;
   line-height: 1.5;
