@@ -1637,7 +1637,7 @@
       "title": "겨울 차렵이불 4종 비교 — 5만~27만 원대, '구스·양모' 이름값과 빨래의 함정",
       "meta_description": "겨울 차렵이불 4종을 2027-01-01 오늘의집 공개 가격으로 비교했어요. 5만~27만 원대 layer·돈워리 극세사 세트와 바운티풀 다운10%·파르페 구스 80%의 '구스·양모' 이름값, 솜털·거위털 표시 기준, 통세탁과 이불솜 세탁의 함정까지 모두 한 번에 정리했어요.",
       "layout": "v2",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2027-01-01-02-winter-duvet-hero.png",
@@ -1742,7 +1742,13 @@
         "침구추천",
         "이불세탁",
         "살림노트7"
-      ]
+      ],
+      "published_at": "2027-01-01T18:30:00+09:00",
+      "ig_post_id": "DhpeK1HGOBb",
+      "ig_url": "https://www.instagram.com/p/DhpeK1HGOBb/",
+      "threads_post_id": "Dhpd5mEnw1y",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/Dhpd5mEnw1y",
+      "pinterest_pin_url": "https://www.pinterest.com/pin/221239400442493884/"
     }
   ]
 }
