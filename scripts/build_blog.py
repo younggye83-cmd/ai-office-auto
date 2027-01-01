@@ -422,7 +422,12 @@ main { padding: 18px 0 10px; }
 }
 """.strip()
 
-_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
+# 마크다운 링크: http(s) 절대 URL 과 상대 경로(./, ../, /, posts/..., 파일명.html?src=..., #해시)를 모두 인식한다.
+# (2027-01-01 수정) 예전에는 https?:// 만 인식해 상대 경로 링크가 원문 `[텍스트](경로)` 그대로 노출됐다.
+_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^\s)]+)\)")
+_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
+# 상대 경로 href 허용 문자(프로토콜 상대 // 는 제외). 허용 밖 문자나 http(s) 가 아닌 스킴은 링크로 만들지 않는다.
+_REL_HREF_RE = re.compile(r"^(?!//)[A-Za-z0-9._~\-/%?#=&;+@]+$")
 _BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 _CODE_RE = re.compile(r"`([^`]+)`")
 _HEADING_RE = re.compile(r"^(#{1,4})\s+(.*)$")
@@ -466,13 +471,21 @@ def load_queue(path: Path) -> tuple[object, list[dict]]:
     return data, posts
 
 
+def _render_link(m: re.Match) -> str:
+    """_LINK_RE 매치 → <a>. http(s) 절대 링크는 기존 그대로(새 창·sponsored), 상대 경로는 내부 링크 <a href>."""
+    label, url = m.group(1), m.group(2)
+    if _ABS_URL_RE.match(url):
+        return f'<a href="{url}" target="_blank" rel="noopener noreferrer sponsored">{label}</a>'
+    # javascript:·data: 등 위험 스킴, 허용 밖 문자(따옴표·꺾쇠·역슬래시 등)는 링크로 만들지 않고 원문 그대로 둔다
+    if _SCHEME_RE.match(url) or not _REL_HREF_RE.match(url):
+        return m.group(0)
+    return f'<a href="{url}">{label}</a>'
+
+
 def render_inline(text: str) -> str:
     """한 줄 안의 마크다운(링크·굵게·코드)을 안전한 HTML로 바꾼다."""
     out = html.escape(text, quote=True)
-    out = _LINK_RE.sub(
-        lambda m: f'<a href="{m.group(2)}" target="_blank" rel="noopener noreferrer sponsored">{m.group(1)}</a>',
-        out,
-    )
+    out = _LINK_RE.sub(_render_link, out)
     out = _BOLD_RE.sub(r"<strong>\1</strong>", out)
     out = _CODE_RE.sub(r"<code>\1</code>", out)
     return out
