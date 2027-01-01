@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 646" width="800" height="646" role="img" aria-label="나에게 맞는 공기청정기는?">
+<rect width="800" height="646" fill="#ffffff"/>
+<style>text{font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;}</style>
+<text x="40" y="54" font-size="29" font-weight="700" fill="#0f172a">나에게 맞는 공기청정기는?</text>
+<rect x="34" y="96" width="732" height="98" rx="16" fill="#f8fafc" stroke="#eee7e1" stroke-width="2"/>
+<circle cx="66" cy="145.0" r="20" fill="#ea580c"/>
+<text x="66" y="153.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="100" y="126" font-size="21" fill="#475569">원룸·자취방 10평 이하?</text>
+<text x="100" y="162" font-size="26" font-weight="700" fill="#ea580c">→ 샤오미 4 컴팩트 116,230원</text>
+<text x="100" y="184" font-size="17" fill="#64748b">48㎡는 최대, 적정 16~27㎡·27W</text>
+<line x1="400.0" y1="197" x2="400.0" y2="220" stroke="#a8a29e" stroke-width="3"/>
+<polygon points="391.0,216 409.0,216 400.0,227" fill="#a8a29e"/>
+<rect x="34" y="228" width="732" height="98" rx="16" fill="#f8fafc" stroke="#eee7e1" stroke-width="2"/>
+<circle cx="66" cy="277.0" r="20" fill="#ea580c"/>
+<text x="66" y="285.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="100" y="258" font-size="21" fill="#475569">거실 13평·전기료 아끼려면?</text>
+<text x="100" y="294" font-size="26" font-weight="700" fill="#ea580c">→ 위닉스 타워 엣지 171,070원</text>
+<text x="100" y="316" font-size="17" fill="#64748b">43㎡·1등급·25W로 전기 적게</text>
+<line x1="400.0" y1="329" x2="400.0" y2="352" stroke="#a8a29e" stroke-width="3"/>
+<polygon points="391.0,348 409.0,348 400.0,359" fill="#a8a29e"/>
+<rect x="34" y="360" width="732" height="98" rx="16" fill="#f8fafc" stroke="#eee7e1" stroke-width="2"/>
+<circle cx="66" cy="409.0" r="20" fill="#ea580c"/>
+<text x="66" y="417.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="100" y="390" font-size="21" fill="#475569">거실 12평·5년 유지비 우선?</text>
+<text x="100" y="426" font-size="26" font-weight="700" fill="#ea580c">→ 삼성 블루스카이 5500 370,000원</text>
+<text x="100" y="448" font-size="17" fill="#64748b">필터값 연 3만 원 싸 5년 75만</text>
+<line x1="400.0" y1="461" x2="400.0" y2="484" stroke="#a8a29e" stroke-width="3"/>
+<polygon points="391.0,480 409.0,480 400.0,491" fill="#a8a29e"/>
+<rect x="34" y="492" width="732" height="98" rx="16" fill="#f8fafc" stroke="#eee7e1" stroke-width="2"/>
+<circle cx="66" cy="541.0" r="20" fill="#ea580c"/>
+<text x="66" y="549.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="100" y="522" font-size="21" fill="#475569">넓은 거실·360도 순환 원하면?</text>
+<text x="100" y="558" font-size="26" font-weight="700" fill="#ea580c">→ LG 퓨리케어 360 Hit 342,920원</text>
+<text x="100" y="580" font-size="17" fill="#64748b">62㎡·필터 7.6~8.9만·41W</text>
+<text x="40" y="626" font-size="17" fill="#64748b">본체 2026-12 온라인 관측가 · 5년 총비용은 필터·전기료 포함</text>
+</svg>
