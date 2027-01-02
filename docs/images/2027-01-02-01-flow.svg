@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 646" width="800" height="646" role="img" aria-label="나에게 맞는 음식물처리기는?">
+<rect width="800" height="646" fill="#ffffff"/>
+<style>text{font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;}</style>
+<text x="40" y="54" font-size="29" font-weight="700" fill="#0f172a">나에게 맞는 음식물처리기는?</text>
+<rect x="34" y="96" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="145.0" r="20" fill="#2563eb"/>
+<text x="66" y="153.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="100" y="126" font-size="21" fill="#475569">하루 0.7kg 이하·설거지 바로 넣기?</text>
+<text x="100" y="162" font-size="26" font-weight="700" fill="#2563eb">→ 린클 이지 49.8만 원</text>
+<text x="100" y="184" font-size="17" fill="#64748b">미생물식·필터 19,800원/년·24시간 전기</text>
+<line x1="400.0" y1="197" x2="400.0" y2="220" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,216 409.0,216 400.0,227" fill="#94a3b8"/>
+<rect x="34" y="228" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="277.0" r="20" fill="#2563eb"/>
+<text x="66" y="285.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="100" y="258" font-size="21" fill="#475569">4인 이상·한 번에 많이?</text>
+<text x="100" y="294" font-size="26" font-weight="700" fill="#2563eb">→ 미닉스 MAX 3L 44.9만 원</text>
+<text x="100" y="316" font-size="17" fill="#64748b">900W·3L·추가 투입·뚜껑 AS 후기</text>
+<line x1="400.0" y1="329" x2="400.0" y2="352" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,348 409.0,348 400.0,359" fill="#94a3b8"/>
+<rect x="34" y="360" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="409.0" r="20" fill="#2563eb"/>
+<text x="66" y="417.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="100" y="390" font-size="21" fill="#475569">2인·냄새에 민감?</text>
+<text x="100" y="426" font-size="26" font-weight="700" fill="#2563eb">→ 미닉스 PRO 2L 38.9만 원</text>
+<text x="100" y="448" font-size="17" fill="#64748b">23dB·필터 66,000원/년·슬림 19cm</text>
+<line x1="400.0" y1="461" x2="400.0" y2="484" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,480 409.0,480 400.0,491" fill="#94a3b8"/>
+<rect x="34" y="492" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="541.0" r="20" fill="#2563eb"/>
+<text x="66" y="549.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="100" y="522" font-size="21" fill="#475569">가격 최우선·환기 되는 자리?</text>
+<text x="100" y="558" font-size="26" font-weight="700" fill="#2563eb">→ 다룸 3L 25.9만 원</text>
+<text x="100" y="580" font-size="17" fill="#64748b">500W·8시간·냄새 후기·필터값 미확인</text>
+<text x="40" y="626" font-size="17" fill="#64748b">2027-01-01~02 공개 관측가 기준 · 필터·전기요금은 본문 가정 참고</text>
+</svg>
