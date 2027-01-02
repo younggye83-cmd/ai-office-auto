@@ -1759,7 +1759,7 @@
       "title": "겨울 음식물처리기 4종 비교 — 전기요금보다 무서운 필터값, 5년 총비용 함정",
       "meta_description": "겨울 음식물처리기 4종을 2027-01-02 공개 가격으로 비교했어요. 25만~50만 원대 다룸·미닉스 PRO·MAX와 린클 이지의 가격·소음·처리시간, 전기요금보다 무서운 탈취필터값과 5년 총비용 계산 가정, 겨울철 배출 기준과 지자체 보조금 확인법까지 한 번에 정리했어요.",
       "layout": "v2",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2027-01-02-01-foodwaste-hero.png",
@@ -1864,7 +1864,13 @@
         "주방가전",
         "겨울살림",
         "살림노트7"
-      ]
+      ],
+      "published_at": "2027-01-02T09:45:00+09:00",
+      "ig_post_id": "DhrHRbXI0BV",
+      "ig_url": "https://www.instagram.com/p/DhrHRbXI0BV/",
+      "threads_post_id": "DhrGUKdH54A",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/DhrGUKdH54A",
+      "pinterest_pin_url": "https://www.pinterest.com/pin/221239400442553421/"
     }
   ]
 }
