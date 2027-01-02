@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 646" width="800" height="646" role="img" aria-label="나에게 맞는 압축팩은?">
+<rect width="800" height="646" fill="#ffffff"/>
+<style>text{font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;}</style>
+<text x="40" y="54" font-size="29" font-weight="700" fill="#0f172a">나에게 맞는 압축팩은?</text>
+<rect x="34" y="96" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="145.0" r="20" fill="#059669"/>
+<text x="66" y="153.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="100" y="126" font-size="21" fill="#475569">합성솜 이불·패딩, 가장 납작하게</text>
+<text x="100" y="162" font-size="26" font-weight="700" fill="#059669">→ 진공 비닐식 (7,900원~)</text>
+<text x="100" y="184" font-size="17" fill="#64748b">청소기·밸브만 있으면 부피를 가장 많이 줄여요</text>
+<line x1="400.0" y1="197" x2="400.0" y2="220" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,216 409.0,216 400.0,227" fill="#94a3b8"/>
+<rect x="34" y="228" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="277.0" r="20" fill="#059669"/>
+<text x="66" y="285.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="100" y="258" font-size="21" fill="#475569">청소기 없이 이불장에 쌓고 싶다면</text>
+<text x="100" y="294" font-size="26" font-weight="700" fill="#059669">→ 지퍼형 패브릭 (14,900원~)</text>
+<text x="100" y="316" font-size="17" fill="#64748b">두 줄 지퍼로 눌러서 진공 없이 압축해요</text>
+<line x1="400.0" y1="329" x2="400.0" y2="352" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,348 409.0,348 400.0,359" fill="#94a3b8"/>
+<rect x="34" y="360" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="409.0" r="20" fill="#059669"/>
+<text x="66" y="417.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="100" y="390" font-size="21" fill="#475569">코트·패딩을 옷걸이째 걸어 두려면</text>
+<text x="100" y="426" font-size="26" font-weight="700" fill="#059669">→ 옷걸이형 (15,900원~)</text>
+<text x="100" y="448" font-size="17" fill="#64748b">옷걸이에 건 채 지퍼만 잠그면 돼요</text>
+<line x1="400.0" y1="461" x2="400.0" y2="484" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="391.0,480 409.0,480 400.0,491" fill="#94a3b8"/>
+<rect x="34" y="492" width="732" height="98" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="66" cy="541.0" r="20" fill="#059669"/>
+<text x="66" y="549.0" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="100" y="522" font-size="21" fill="#475569">구스·다운·양모·캐시미어 이불이라면</text>
+<text x="100" y="558" font-size="26" font-weight="700" fill="#059669">→ 압축 대신 부직포 보관</text>
+<text x="100" y="580" font-size="17" fill="#64748b">오래 누르면 솜털이 상해 복원력이 떨어져요</text>
+<text x="40" y="626" font-size="17" fill="#64748b">2027-01-02 오늘의집 관측가 기준 · 구스·다운은 압축 비권장</text>
+</svg>
