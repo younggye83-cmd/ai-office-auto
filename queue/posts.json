@@ -1881,7 +1881,7 @@
       "title": "겨울 이불·패딩 압축팩 4종 비교 — 진공 비닐 vs 지퍼형, 구스·다운은 눌러도 될까",
       "meta_description": "겨울 이불·패딩 압축팩 4종을 2027-01-02 오늘의집 공개 가격으로 비교했어요. 7,900원 진공 비닐식부터 지퍼형 패브릭 파우치·옷걸이형까지 가격·배송비·리뷰 수를 정리하고, 구스·다운·울·캐시미어 압축 시 솜털 손상 주의점과 보관 전 체크리스트까지 한 번에 담았어요.",
       "layout": "v2",
-      "status": "ready",
+      "status": "published",
       "images": [
         {
           "src": "images/2027-01-02-02-compression-hero.png",
@@ -1988,7 +1988,13 @@
         "수납정리",
         "겨울살림",
         "살림노트7"
-      ]
+      ],
+      "published_at": "2027-01-02T18:38:00+09:00",
+      "ig_post_id": "DhsEMdZmHrW",
+      "ig_url": "https://www.instagram.com/p/DhsEMdZmHrW/",
+      "threads_post_id": "DhsEYxSn8gZ",
+      "threads_url": "https://www.threads.com/@salrimnote7/post/DhsEYxSn8gZ",
+      "pinterest_pin_url": "https://www.pinterest.com/pin/221239400442580607/"
     }
   ]
 }
